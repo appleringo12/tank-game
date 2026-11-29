@@ -201,23 +201,31 @@
 
   #stageClearScreen{
     position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
-    background:rgba(255,240,250,0.94); color:var(--paper); text-align:center; padding:20px; gap:12px; z-index:25;
+    background:rgba(255,240,250,0.94); color:var(--paper); text-align:center; padding:12px 14px; gap:8px; z-index:25;
     cursor:pointer; touch-action:manipulation;
   }
-  #stageClearScreen .clearTitle{font-size:clamp(24px,7vw,38px); letter-spacing:4px; color:#ff9ecb; font-weight:700; text-shadow:3px 3px 0 var(--brick-dark);}
+  #stageClearScreen .clearTitle{font-size:clamp(18px,5vw,27px); letter-spacing:2px; color:#ff9ecb; font-weight:700; text-shadow:2px 2px 0 var(--brick-dark);}
   #stageClearScreen .clearStats{font-size:clamp(14px,4vw,18px); line-height:1.9;}
   #stageClearScreen .clearLives{display:inline-flex; align-items:center; gap:5px; vertical-align:middle;}
   #stageClearScreen .clearLives .heart{width:22px; height:19px;}
   #stageClearScreen .clearLives .livesCount{font-size:clamp(14px,4vw,18px); margin-left:3px;}
   #stageClearScreen .nextInfo{font-size:clamp(12px,3.5vw,16px); line-height:1.8; color:#8a6f97; max-width:390px;}
-  #stageClearScreen .clearNextPreview{display:block; width:clamp(180px,58vw,300px); height:auto; margin:0 auto 8px; border:2px solid #e5d4ee; border-radius:10px; box-shadow:0 2px 8px rgba(122,92,138,.25);}
+  #stageClearScreen .clearNextPreview{display:block; width:clamp(200px,68vw,350px); height:auto; margin:0 auto 6px; border:2px solid #e5d4ee; border-radius:10px; box-shadow:0 2px 8px rgba(122,92,138,.25);}
   html.fuwa #stageClearScreen .clearNextPreview{ border-color:#b9dcef; }
-  #stageClearScreen .enemyIcons{display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:10px 14px; margin-top:7px;}
-  #stageClearScreen .enemyIconWrap{display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:58px;}
-  #stageClearScreen .enemyFighterIcon{width:clamp(52px,15vw,72px); height:auto; image-rendering:auto; filter:drop-shadow(2px 2px 0 rgba(210,150,230,.35));}
-  #stageClearScreen .enemySealIcon{height:clamp(52px,15vw,72px);object-fit:contain;}
-  #stageClearScreen .enemyCount{font-size:clamp(13px,3.5vw,16px); color:#ff9ecb; font-weight:700; margin-top:-2px;}
-  #stageClearScreen .tapHint{margin-top:6px; font-size:12px; color:#a98bb0; letter-spacing:1px; animation:pulse 1.2s infinite;}
+  #stageClearScreen .enemyIcons{display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:4px 10px; margin-top:4px;}
+  #stageClearScreen .enemyIconWrap{display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:34px;}
+  #stageClearScreen .enemyFighterIcon{width:clamp(34px,9vw,44px); height:auto; image-rendering:auto; filter:drop-shadow(2px 2px 0 rgba(210,150,230,.35));}
+  #stageClearScreen .enemySealIcon{height:clamp(34px,9vw,44px);object-fit:contain;}
+  #stageClearScreen .enemyCount{font-size:clamp(10px,2.8vw,12px); color:#ff9ecb; font-weight:700; margin-top:-1px;}
+  #stageClearScreen .killRow{display:flex; flex-wrap:nowrap; justify-content:center; align-items:flex-start; gap:clamp(5px,1.8vw,12px); width:100%; max-width:100%; overflow-x:auto; margin-top:8px; padding:2px 3px 4px; scrollbar-width:none;}
+  #stageClearScreen .killRow::-webkit-scrollbar{display:none;}
+  #stageClearScreen .killCell{display:flex; flex:0 0 auto; flex-direction:column; align-items:center; justify-content:flex-start; min-width:34px;}
+  #stageClearScreen .killGrave{width:clamp(34px,9vw,44px); height:clamp(34px,9vw,44px); object-fit:contain; image-rendering:auto;}
+  #stageClearScreen .killLabel{font-size:clamp(9px,2.5vw,11px); color:#8a6f97; font-weight:700; line-height:1.2; white-space:nowrap;}
+  #stageClearScreen .killCount{font-size:clamp(11px,3vw,14px); color:#4a9fd2; font-weight:700; line-height:1.2; margin-top:1px;}
+  #stageClearScreen .killHeading{font-size:11px; color:#7aa3be; font-weight:700; letter-spacing:1px; margin-top:4px;}
+  #stageClearScreen .killEmpty{font-size:12px; color:#8a6f97; margin-top:5px;}
+  #stageClearScreen .tapHint{margin-top:6px; width:100%; max-width:100%; box-sizing:border-box; padding:0 8px; font-size:12px; line-height:1.5; color:#a98bb0; letter-spacing:.5px; white-space:normal; overflow-wrap:anywhere; text-wrap:balance; animation:pulse 1.2s infinite;}
   @keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
 
   /* ---- オーバーレイ画面（スタート／ポーズ／ゲームオーバー） ---- */
@@ -3161,7 +3169,7 @@ function updateBullets(dt){
       const dx=b.x-t.x, dy=b.y-t.y;
       if(dx*dx+dy*dy < (t.r+BULLET_R)*(t.r+BULLET_R)){
         b.dead=true;
-        damageFighter(t);
+        damageFighter(t, b.owner);
         spawnHitFx(b.x,b.y);
         playHit();
         break;
@@ -3204,10 +3212,12 @@ function updateBullets(dt){
   }
 }
 
-function damageFighter(t){
+function damageFighter(t,killer){
   t.hp--;
   if(t.hp<=0){
     t.alive=false;
+    if(!t.isPlayer) addKill(killer, t.type);   // 撃破数と、倒された敵の種類を記録
+    else if(mp.active) enemyKillCounts.player = (enemyKillCounts.player || 0) + 1; // マルチでは倒れた味方もお墓の累計に加える
     // 敵・自機どちらが倒れたときも、撃破用ヒットストップを発生させる。
     triggerHitStop(ENEMY_KILL_HIT_STOP_MS);
     spawnExplosion(t.x,t.y, t.isPlayer?1.4:1.0);
@@ -3302,6 +3312,8 @@ function onPlayerDeath(){
       totalStageProgress,
       lives,
       mode: gameMode,
+      kills: killCount[0],
+      enemyKills: {...enemyKillCounts},
       savedAt: Date.now()
     });
   }
@@ -3545,7 +3557,7 @@ function explodeMissile(m){
     if(!t.alive) continue;
     if(t.isPlayer) continue; // ★ミサイルは自機（マルチでは1P・2Pとも）には当たらない（操作ミスによる自滅防止）
     const dx=t.x-m.targetX, dy=t.y-m.targetY;
-    if(dx*dx+dy*dy < blastR*blastR) damageFighter(t);
+    if(dx*dx+dy*dy < blastR*blastR) damageFighter(t, m.owner);
   }
 }
 
@@ -3588,21 +3600,21 @@ const GRAVE_ENEMY_EDGE_WHITEN = 0.45;                       // ふち（本体�
 function graveRGBA(hex,a){ return "rgba("+[1,3,5].map(i=>parseInt(hex.substr(i,2),16)).join(",")+","+a+")"; }
 function graveLum(hex){ const n=[1,3,5].map(i=>parseInt(hex.substr(i,2),16)); return (0.299*n[0]+0.587*n[1]+0.114*n[2])/255; }
 // 中心(0,0)・地面が y=+11 の氷柱。col=本体の色、dk=ふちの色
-function drawIceGrave(t,col,dk){
+function drawIceGrave(t,col,dk,g=ctx){
   const poly=(p,fill,line,lw)=>{
-    ctx.beginPath(); ctx.moveTo(p[0],p[1]); for(let i=2;i<p.length;i+=2) ctx.lineTo(p[i],p[i+1]); ctx.closePath();
-    if(fill){ ctx.fillStyle=fill; ctx.fill(); }
-    if(line){ ctx.strokeStyle=line; ctx.lineWidth=lw; ctx.lineJoin="round"; ctx.stroke(); }
+    g.beginPath(); g.moveTo(p[0],p[1]); for(let i=2;i<p.length;i+=2) g.lineTo(p[i],p[i+1]); g.closePath();
+    if(fill){ g.fillStyle=fill; g.fill(); }
+    if(line){ g.strokeStyle=line; g.lineWidth=lw; g.lineJoin="round"; g.stroke(); }
   };
-  ctx.fillStyle="rgba(122,92,138,.18)"; ctx.beginPath(); ctx.ellipse(0,11,12,3.2,0,0,7); ctx.fill(); // 影
+  g.fillStyle="rgba(122,92,138,.18)"; g.beginPath(); g.ellipse(0,11,12,3.2,0,0,7); g.fill(); // 影
   const body=graveRGBA(col,0.92);
   poly([-10,11,-8,6,-6,11],body,dk,1); poly([7,11,9,5,11,11],body,dk,1);          // 足もとの小さな氷
   poly([-6,11,-7,-3,0,-14,7,-3,6,11],body,dk,1.4);                                   // 本体
   poly([0,-14,7,-3,6,11,0,11],graveRGBA(dk,0.18));                                   // 右半分の影
   poly([-3,9,-3.6,-2,0,-9,-0.6,5],"rgba(255,255,255,.7)");                           // 左のつや
-  ctx.beginPath(); ctx.moveTo(0,-14); ctx.lineTo(0,11); ctx.strokeStyle=graveRGBA(dk,0.4); ctx.lineWidth=1; ctx.stroke(); // 真ん中の稜線
+  g.beginPath(); g.moveTo(0,-14); g.lineTo(0,11); g.strokeStyle=graveRGBA(dk,0.4); g.lineWidth=1; g.stroke(); // 真ん中の稜線
   const s=2.6+Math.sin(t*4)*0.5, x=5, y=-8; // キラキラ
-  ctx.fillStyle="#fff"; ctx.beginPath(); ctx.moveTo(x,y-s); ctx.quadraticCurveTo(x,y,x+s,y); ctx.quadraticCurveTo(x,y,x,y+s); ctx.quadraticCurveTo(x,y,x-s,y); ctx.quadraticCurveTo(x,y,x,y-s); ctx.fill();
+  g.fillStyle="#fff"; g.beginPath(); g.moveTo(x,y-s); g.quadraticCurveTo(x,y,x+s,y); g.quadraticCurveTo(x,y,x,y+s); g.quadraticCurveTo(x,y,x-s,y); g.quadraticCurveTo(x,y,x,y-s); g.fill();
 }
 function drawGraves(){
   if(!graves.length) return;
@@ -3620,6 +3632,65 @@ function drawGraves(){
     ctx.restore();
   }
   ctx.globalAlpha=1; ctx.lineCap="butt"; ctx.lineJoin="miter";
+}
+
+/* ================================================================
+   撃破記録
+   ・killCount：従来どおり、プレイヤーごとの総撃破数
+   ・enemyKillCounts：倒された敵の種類ごとの累計。クリア画面では種類ごとのお墓で表示
+   ・どの敵が倒れたかは、敵同士の攻撃で倒れた場合も記録する
+   ================================================================ */
+let killCount = [0,0];
+function createEnemyKillCounts(){
+  const out = {};
+  for(const type of Object.keys(ENEMY_TYPES)) out[type] = 0;
+  return out;
+}
+function normalizeEnemyKillCounts(source){
+  const out = createEnemyKillCounts();
+  if(source && typeof source === "object"){
+    for(const type of Object.keys(out)){
+      const n = Number(source[type]);
+      if(Number.isFinite(n) && n > 0) out[type] = Math.floor(n);
+    }
+  }
+  return out;
+}
+let enemyKillCounts = createEnemyKillCounts();
+function addKill(killer, enemyType){
+  if(enemyType && Object.prototype.hasOwnProperty.call(enemyKillCounts, enemyType)){
+    enemyKillCounts[enemyType]++;
+  }
+  if(!mp.active){ killCount[0]++; return; }
+  const i = (killer && killer===mp.p1) ? 0 : ((killer && killer===mp.p2) ? 1 : -1);
+  if(i >= 0) killCount[i]++;
+}
+const _graveIconUrls = {};
+function graveIconURL(type){
+  const key = type && ENEMY_TYPES[type] ? type : "player";
+  if(_graveIconUrls[key]) return _graveIconUrls[key];
+  try{
+    let col = GRAVE_PLAYER_COLOR, dk = GRAVE_PLAYER_DARK;
+    if(key !== "player"){
+      const enemy = ENEMY_TYPES[key];
+      col = graveMixW(enemy.color, GRAVE_ENEMY_WHITEN);
+      dk = graveMixW(enemy.dark, GRAVE_ENEMY_EDGE_WHITEN);
+    }
+    const cv = document.createElement("canvas"); cv.width = 96; cv.height = 96;
+    const g = cv.getContext("2d");
+    // 敵アイコンと同じ表示サイズで、墓石の形が小さく見えないように余白を調整。
+    g.translate(48,52); g.scale(2.8,2.8);
+    drawIceGrave(0.6, col, dk, g);
+    _graveIconUrls[key] = cv.toDataURL("image/png");
+  }catch(e){ _graveIconUrls[key] = ""; }
+  return _graveIconUrls[key];
+}
+function clearKillsHtml(){
+  const cells = Object.entries(enemyKillCounts)
+    .filter(([,count])=>count>0)
+    .map(([type,count])=>`<div class="killCell"><img class="killGrave" src="${graveIconURL(type)}" alt="${type === "player" ? "味方" : "敵"}のお墓"><span class="killCount">× ${count}</span></div>`)
+    .join("");
+  return cells ? `<div class="killRow">${cells}</div>` : `<div class="killEmpty">まだ倒した敵はいません</div>`;
 }
 
 // ---- 画面の揺れ（自機・敵が倒されたとき） ----
@@ -5839,6 +5910,8 @@ function mpBeginGame(role, lv){
     mp.playerColors = [normalizePlayerColorId(receivedColors[0]), normalizePlayerColorId(receivedColors[1])];
   }
   mp.searching = false; mp.active = true; mp.role = role;
+  killCount = [0,0];   // マルチの撃破数は、対戦のはじめに0へ戻す
+  enemyKillCounts = createEnemyKillCounts();
   setSpinner(false); updateMultiBtn();
   // 開いている画面をすべて閉じる
   for(const el of [startScreen, stageSelectScreen, continueScreen, pauseScreen, gameOverScreen, stageClearScreen,
@@ -5958,7 +6031,7 @@ function mpRenderClear(anyDead){
     enemyFighterIcon(type).replace('COUNT_PLACEHOLDER', String(count))).join("");
   clearStageTitle.textContent = `次はステージ ${nextNum}`;
   clearStats.innerHTML = "";
-  nextStageInfo.innerHTML = `<div class="enemyIcons">${icons || "なし"}</div>`;
+  nextStageInfo.innerHTML = `<div class="enemyIcons">${icons || "なし"}</div>` + clearKillsHtml();
   clearTapHint.textContent = "まもなく次のステージへ…";
   stageClearScreen.classList.remove("hidden");
 }
@@ -5969,7 +6042,7 @@ function mpShowClear(){ // ホスト
   const anyDead = !(mp.p1.alive && mp.p2.alive);
   mpRenderClear(anyDead);
   mp.clearTimer = MP_CLEAR_DELAY;
-  mpSend(EV.CLEAR, {d:anyDead?1:0});
+  mpSend(EV.CLEAR, {d:anyDead?1:0, k:killCount.slice(), ek:{...enemyKillCounts}});
 }
 function mpHostClearTick(dt){
   if(mp.role!=="host") return;
@@ -6021,6 +6094,8 @@ function mpGuestLoadLevel(o){
   flashStage(formatStageProgress(totalStageProgress));
 }
 function mpGuestClear(o){
+  if(o && Array.isArray(o.k)) killCount = [Math.max(0,o.k[0]|0), Math.max(0,o.k[1]|0)];   // 撃破数はホストが数えたものを使う
+  if(o && o.ek) enemyKillCounts = normalizeEnemyKillCounts(o.ek);                     // 敵の種類別撃破数もホストと同期
   if(window.rwOnClear) rwOnClear(true);
   updateMultiRecord(totalStageProgress+1);
   rankingSubmit("multi", totalStageProgress);
@@ -6912,6 +6987,8 @@ function showStageClear(){
     totalStageProgress: totalStageProgress + 1,
     lives,
     mode: gameMode,
+    kills: killCount[0],
+    enemyKills: {...enemyKillCounts},
     savedAt: Date.now()
   });
   // ★「ステージ一覧」から遊んでいて、次が未解放（または50の次）なら、ステージ一覧へ戻る
@@ -6928,7 +7005,7 @@ function showStageClear(){
 
   clearStageTitle.textContent = customPlayActive ? "オリジナルステージ CLEAR!" : (backToLib ? `ステージ ${stageNum} CLEAR!` : `次はステージ ${nextNum}`);
   clearStats.innerHTML = clearLivesHtml(lives) + (gotExtraLife ? `　　<span style="color:var(--amber);">ライフ+1！</span>` : "");
-  nextStageInfo.innerHTML = (customPlayActive || backToLib) ? "ステージクリア！タップしてステージ一覧に戻ります。" : `<div class="enemyIcons">${enemyIcons || "なし"}</div>`;
+  nextStageInfo.innerHTML = (customPlayActive || backToLib) ? "ステージクリア！タップしてステージ一覧に戻ります。" : `<div class="enemyIcons">${enemyIcons || "なし"}</div>` + clearKillsHtml();
   clearTapHint.textContent = backToLib ? "画面をタップするとステージ一覧へ" : "画面をタップすると次のステージへ";
   // ★次のステージのプレビュー画像（ステージ一覧と同じ絵。敵の色つき）
   if(!(customPlayActive || backToLib) && next && next.map){
@@ -8056,12 +8133,16 @@ function startGame(continueGame=false, selectedMode=null, startAtStage=1, noReco
     lapNum = Math.max(1, Math.floor(saved.lapNum || Math.ceil(saved.totalStageProgress / 50)));
     totalStageProgress = Math.max(1, Math.floor(saved.totalStageProgress));
     lives = Math.max(1, Math.floor(saved.lives));
+    killCount = [Math.max(0, Math.floor(Number(saved.kills)||0)), 0];   // 続きから：保存した撃破数
+    enemyKillCounts = normalizeEnemyKillCounts(saved.enemyKills);
   }else{
     gameMode = selectedMode === "rush" ? "rush" : "normal";
     refreshModeRecords();
     stageNum = Math.max(1,Math.min(50,Math.floor(Number(startAtStage)||1)));
     lapNum = 1; totalStageProgress = stageNum;
     lives = 3;
+    killCount = [0,0];
+    enemyKillCounts = createEnemyKillCounts();
     clearContinueData();
   }
   updateMaxStage();
