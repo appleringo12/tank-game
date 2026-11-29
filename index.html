@@ -2259,7 +2259,7 @@ function buildLevel(idx, customLevel=null){
   }
   waterPaths = buildWaterPaths((c,r)=> r>=0&&c>=0&&r<ROWS&&c<COLS&&walls[r][c]===WATER);
   invalidateMapCache();
-  fighters=[]; bullets=[]; missiles=[]; particles=[]; explosions=[];
+  fighters=[]; bullets=[]; missiles=[]; particles=[]; explosions=[]; graves=[];
 
   let playerSpawn = {x:WORLD_W/2, y:WORLD_H/2};
   const enemySpawns = [];
@@ -3208,10 +3208,18 @@ function damageFighter(t){
   t.hp--;
   if(t.hp<=0){
     t.alive=false;
-    // 自機が倒れた場合ではなく、敵を倒した瞬間だけ撃破用ヒットストップを発生させる。
-    if(!t.isPlayer) triggerHitStop(ENEMY_KILL_HIT_STOP_MS);
+    // 敵・自機どちらが倒れたときも、撃破用ヒットストップを発生させる。
+    triggerHitStop(ENEMY_KILL_HIT_STOP_MS);
     spawnExplosion(t.x,t.y, t.isPlayer?1.4:1.0);
-    if(!t.isPlayer) spawnDoubleRingFx(t.x,t.y, Object.keys(ENEMY_TYPES).indexOf(t.type)); // ★敵撃破のダブルリング（倒した敵の色。自機には出さない）
+    if(t.isPlayer){
+      // ★自機撃破のダブルリング（自機の色。真っ白だと床と同化して見えないので、白に近い色はふちの色を使う）
+      const pc = (typeof t.color==="string" && /^#[0-9a-fA-F]{6}$/.test(t.color)) ? t.color : "#ffffff";
+      const pd = (typeof t.dark==="string" && /^#[0-9a-fA-F]{6}$/.test(t.dark)) ? t.dark : GRAVE_PLAYER_DARK;
+      const ringCol = graveLum(pc) > 0.93 ? pd : pc;
+      spawnDoubleRingFx(t.x,t.y, -(parseInt(ringCol.slice(1),16)+1)); // 負の値＝自機（色を数値にして入れる）
+    } else {
+      spawnDoubleRingFx(t.x,t.y, Object.keys(ENEMY_TYPES).indexOf(t.type)); // ★敵撃破のダブルリング（倒した敵の色）
+    }
     if(t.isPlayer) {
       playExplosion();
       if(mp.active) onMpPlayerDeath(t); else onPlayerDeath();
@@ -3553,6 +3561,67 @@ function spawnWaterSplash(x,y){
       life:rand(0.28,0.52),t:0,color:"#ffffff",r:rand(2.2,4.2)});
   }
 }
+/* ================================================================
+   お墓：氷柱（こおりばしら）のお墓
+   ・敵が倒れた場所には、その敵の色（パステル）のお墓が立つ
+   ・自分（どの色でも）のお墓は、いつも白
+   ・撃破のダブルリング(spawnDoubleRingFx)と同時に立てる。お墓は見た目だけで、当たり判定はない
+   ・ステージが始まるとお墓は全部消える（buildLevel で graves=[] に戻す）
+   ================================================================ */
+const GRAVE_DELAY = 0.45;     // 倒れてから、お墓が出てくるまでの時間(秒)。氷の破片が散ったあとに出す
+const GRAVE_POP   = 0.35;     // ぽんっと出てくる演出の長さ(秒)
+const GRAVE_MAX   = 30;       // 1ステージに同時に立てるお墓の最大数（超えたら古いものから消す）
+const GRAVE_PLAYER_COLOR = "#ffffff", GRAVE_PLAYER_DARK = "#aeb8cc"; // 自分のお墓の色（常に白）
+let graves = [];              // 立っているお墓 {x,y,col,dk,born}
+function addGrave(x,y,col,dk){
+  graves.push({ x:clamp(x,14,WORLD_W-14), y:clamp(y,14,WORLD_H-14), col, dk, born:performance.now() });
+  if(graves.length > GRAVE_MAX) graves.shift();
+}
+// 色を白へ近づける（k=0で元の色、1で白）。結果は #rrggbb
+function graveMixW(hex,k){
+  const n=[1,3,5].map(i=>Math.round(parseInt(hex.substr(i,2),16)*(1-k)+255*k));
+  return "#"+n.map(v=>v.toString(16).padStart(2,"0")).join("");
+}
+// 敵のお墓の色の薄さ：アザラシの子どもと同じ。子ども＝敵の色を、パステル化(SEAL_PASTEL_K)したうえで白との中間色にしたもの
+const GRAVE_ENEMY_WHITEN = 1 - (1 - SEAL_PASTEL_K) * 0.5;   // 本体
+const GRAVE_ENEMY_EDGE_WHITEN = 0.45;                       // ふち（本体より濃いまま残して形を見やすくする）
+function graveRGBA(hex,a){ return "rgba("+[1,3,5].map(i=>parseInt(hex.substr(i,2),16)).join(",")+","+a+")"; }
+function graveLum(hex){ const n=[1,3,5].map(i=>parseInt(hex.substr(i,2),16)); return (0.299*n[0]+0.587*n[1]+0.114*n[2])/255; }
+// 中心(0,0)・地面が y=+11 の氷柱。col=本体の色、dk=ふちの色
+function drawIceGrave(t,col,dk){
+  const poly=(p,fill,line,lw)=>{
+    ctx.beginPath(); ctx.moveTo(p[0],p[1]); for(let i=2;i<p.length;i+=2) ctx.lineTo(p[i],p[i+1]); ctx.closePath();
+    if(fill){ ctx.fillStyle=fill; ctx.fill(); }
+    if(line){ ctx.strokeStyle=line; ctx.lineWidth=lw; ctx.lineJoin="round"; ctx.stroke(); }
+  };
+  ctx.fillStyle="rgba(122,92,138,.18)"; ctx.beginPath(); ctx.ellipse(0,11,12,3.2,0,0,7); ctx.fill(); // 影
+  const body=graveRGBA(col,0.92);
+  poly([-10,11,-8,6,-6,11],body,dk,1); poly([7,11,9,5,11,11],body,dk,1);          // 足もとの小さな氷
+  poly([-6,11,-7,-3,0,-14,7,-3,6,11],body,dk,1.4);                                   // 本体
+  poly([0,-14,7,-3,6,11,0,11],graveRGBA(dk,0.18));                                   // 右半分の影
+  poly([-3,9,-3.6,-2,0,-9,-0.6,5],"rgba(255,255,255,.7)");                           // 左のつや
+  ctx.beginPath(); ctx.moveTo(0,-14); ctx.lineTo(0,11); ctx.strokeStyle=graveRGBA(dk,0.4); ctx.lineWidth=1; ctx.stroke(); // 真ん中の稜線
+  const s=2.6+Math.sin(t*4)*0.5, x=5, y=-8; // キラキラ
+  ctx.fillStyle="#fff"; ctx.beginPath(); ctx.moveTo(x,y-s); ctx.quadraticCurveTo(x,y,x+s,y); ctx.quadraticCurveTo(x,y,x,y+s); ctx.quadraticCurveTo(x,y,x-s,y); ctx.quadraticCurveTo(x,y,x,y-s); ctx.fill();
+}
+function drawGraves(){
+  if(!graves.length) return;
+  const now = performance.now();
+  for(const gr of graves){
+    const age = (now-gr.born)/1000 - GRAVE_DELAY;
+    if(age < 0) continue;                       // まだ出てこない
+    const p = clamp(age/GRAVE_POP,0,1), q = p-1;
+    const sc = (p>=1) ? 1 : (1 + 2.70158*q*q*q + 1.70158*q*q); // ぽんっと少し跳ねながら出てくる
+    ctx.save();
+    ctx.translate(gr.x, gr.y);
+    ctx.scale(sc,sc);
+    ctx.globalAlpha = clamp(p*1.6,0,1);
+    drawIceGrave(now/1000, gr.col, gr.dk);
+    ctx.restore();
+  }
+  ctx.globalAlpha=1; ctx.lineCap="butt"; ctx.lineJoin="miter";
+}
+
 // ---- 画面の揺れ（自機・敵が倒されたとき） ----
 // 強さは設定(shakeLevel 0〜6)で決まる。自機が倒されたとき(scaleF=1.4)は敵より大きく・長く揺れる。
 const shakeFx = { start:0, dur:0, amp:0 };
@@ -3710,14 +3779,28 @@ function drawReflectSparkFx(e){
   ctx.restore(); ctx.globalAlpha=1;
 }
 
-// ---- 敵撃破のダブルリング（倒した敵の色の単色。自機には出さない） ----
+// ---- 撃破のダブルリング（敵は倒した敵の色、自機は自機の色の単色）。お墓もここで立てる ----
 // 外側のリングが半径4.5ブロック分（以前の1.5倍）まで広がる。少し進んだ状態から再生するので、ヒットストップ中も見える。
 const DR_DUR = 0.8, DR_START_T = 0.15, DR_R = TILE * 4.5;
 function spawnDoubleRingFx(x,y,typeIdx){
   mpq("dr", x, y, typeIdx);
-  const key = Object.keys(ENEMY_TYPES)[typeIdx];
-  const et = key ? ENEMY_TYPES[key] : null;
-  explosions.push({x,y,t:DR_START_T,dur:DR_DUR,dring:true,col:et?et.color:"#ffffff"});
+  let col = "#ffffff";
+  if(typeIdx < 0){
+    // 自機：typeIdx が -(色の数値+1)。リングは自機の色、お墓は常に白
+    col = "#" + Math.max(0,Math.min(0xffffff, Math.round(-typeIdx-1))).toString(16).padStart(6,"0");
+    if(mp.active){
+      addGrave(x,y,GRAVE_PLAYER_COLOR,GRAVE_PLAYER_DARK); // マルチ：お墓は消さず、自分（白）のお墓も立てる
+    }else{
+      graves = [];   // ソロ：自機が倒されたら、それまでのお墓を全部消す。自分のお墓は立てない
+    }
+  }else{
+    const key = Object.keys(ENEMY_TYPES)[typeIdx];
+    const et = key ? ENEMY_TYPES[key] : null;
+    if(et) col = et.color;
+    const ec = et?et.color:"#c4c8ce", ed = et?et.dark:"#8e959e";
+    addGrave(x,y, graveMixW(ec,GRAVE_ENEMY_WHITEN), graveMixW(ed,GRAVE_ENEMY_EDGE_WHITEN)); // 敵のお墓は、その敵の色（アザラシの子どもぐらい薄く）
+  }
+  explosions.push({x,y,t:DR_START_T,dur:DR_DUR,dring:true,col});
 }
 function drawDoubleRingFx(e){
   const p=clamp(e.t/e.dur,0,1), q=1-p, eo=v=>1-(1-v)*(1-v);
@@ -6433,6 +6516,9 @@ function render(){
   if(!IS_PC && controlScheme==="C") drawSchemeCLine();
   // ミサイルの着弾予測地点（二重丸＋十字）（操作Bでは出さない）
   if(IS_PC || (controlScheme!=="B" && controlScheme!=="C")) drawMissileTargetPreview();
+
+  // お墓（アザラシより奥に描く）
+  drawGraves();
 
   // アザラシ
   if(window.rwStepAll){ rwStepAll(); rwDrawLayer(0); }
