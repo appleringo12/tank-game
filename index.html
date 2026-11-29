@@ -265,6 +265,19 @@
   .btn.alt{ background:var(--brick); border-color:var(--brick-dark); border-bottom-color:var(--brick-dark); }
   #continueScreen{ gap:18px; }
   #continueStats{ font-size:clamp(17px,5vw,23px); line-height:2; color:var(--paper); font-weight:700; }
+  /* 再開されるステージのプレビュー（次のステージへ進む画面と同じ絵）と、ハートの残機表示 */
+  #continuePreview .clearNextPreview{ display:block; width:clamp(150px,50vw,280px); height:auto; margin:0 auto; border:2px solid #e5d4ee; border-radius:10px; box-shadow:0 2px 8px rgba(122,92,138,.25); }
+  html.fuwa #continuePreview .clearNextPreview{ border-color:#b9dcef; }
+  #continueLives{ display:flex; align-items:center; justify-content:center; gap:8px; font-size:clamp(17px,5vw,23px); font-weight:700; color:var(--paper); }
+  #continueScreen .clearLives{ display:inline-flex; align-items:center; gap:5px; vertical-align:middle; }
+  #continueScreen .clearLives .heart{ width:22px; height:19px; }
+  #continueScreen .clearLives .livesCount{ font-size:clamp(14px,4vw,18px); margin-left:3px; }
+  /* 画面が低い端末でも、上（タイトル）から見えてスクロールできるようにする（中央寄せだと上が切れる） */
+  #continueScreen{ overflow-y:auto; justify-content:flex-start; gap:12px; }
+  #continueScreen > *{ flex-shrink:0; }
+  #continueScreen > :first-child{ margin-top:auto; }
+  #continueScreen > :last-child{ margin-bottom:auto; }
+  @media (max-height:700px){ #continueScreen .continueBtn, #continueScreen .continueBtn.alt{ min-height:60px; padding-top:10px; padding-bottom:10px; } }
   #continueScreen .continueBtn{ width:min(86vw,390px); min-height:76px; font-size:clamp(20px,6vw,28px); letter-spacing:3px; border-radius:28px; padding:16px 20px; }
   #continueScreen .continueBtn.alt{ min-height:76px; }
   #pauseScreen .pauseMenuBtn{ width:min(86vw,390px); min-height:76px; font-size:clamp(20px,6vw,28px); letter-spacing:3px; border-radius:28px; padding:16px 20px; }
@@ -384,7 +397,9 @@
   #uiConfirm .row{display:flex;gap:10px;justify-content:center}
   .codeImport{align-items:stretch}
   .codeImport input{flex:1 1 220px;min-width:0;font:inherit;font-size:14px;padding:10px 12px;border:2px solid #c9baf5;border-radius:14px;background:#fff;color:var(--paper);letter-spacing:1px}
-  #shareGameScreen{overflow-y:auto;justify-content:safe center}
+  #shareGameScreen{overflow-y:auto;justify-content:flex-start}
+  #shareGameScreen > :first-child{margin-top:auto}
+  #shareGameScreen > :last-child{margin-bottom:auto}
   #shareGameScreen .shareMsgBox{width:min(88vw,400px);box-sizing:border-box;font-family:inherit;font-weight:700;font-size:13px;line-height:1.6;padding:10px;border:2px solid #c9baf5;border-radius:12px;background:#fff;color:var(--paper);resize:none;letter-spacing:0}
   #shareGameScreen .shareGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(88vw,400px)}
   #shareGameScreen .shareGrid .btn{display:block;box-sizing:border-box;text-decoration:none;text-align:center;font-size:clamp(14px,4vw,17px);letter-spacing:1px;padding:10px 6px;border-radius:20px;min-width:0}
@@ -465,7 +480,11 @@
   /* ---- 報酬・エフェクト ---- */
   #startScreen .modeBtnRow .modeBtn{ position:relative; font-size:clamp(10px,3vw,15px); letter-spacing:0; }
   .redDot{ position:absolute; top:-8px; right:-6px; width:20px; height:20px; border-radius:50%; background:#ff3b3b; border:3px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,.3); pointer-events:none; }
-  #designScreen, #rewardScreen{ overflow-y:auto; justify-content:safe center; }
+  /* ★古いスマホは「justify-content:safe center」を解釈できず、.overlayの center になって上（プレビュー）が画面外に切れて届かなくなる。
+     上詰め＋上下の auto マージンなら、内容が少ない時は中央、多い時は先頭から見える（古いブラウザでも動く） */
+  #designScreen, #rewardScreen{ overflow-y:auto; justify-content:flex-start; }
+  #designScreen > :first-child, #rewardScreen > :first-child{ margin-top:auto; }
+  #designScreen > :last-child, #rewardScreen > :last-child{ margin-bottom:auto; }
   #designPreviewCanvas{ width:130px; height:auto; }
   #rewardList{ width:min(88vw,390px); display:flex; flex-direction:column; gap:8px; text-align:left; }
   .rwSec{ font-size:14px; color:#ff8fc4; margin-top:6px; }
@@ -650,6 +669,8 @@
       <h1 class="title">続きから再開</h1>
       <div class="subtitle">前回のステージクリア時のデータがあります。</div>
       <div id="continueStats"></div>
+      <div id="continuePreview"></div>
+      <div id="continueLives"></div>
       <button class="btn continueBtn snow" id="continueBtn">この状態から再開</button>
       <button class="btn alt continueBtn snow" id="newGameBtn">タイトル画面に戻る</button>
     </div>
@@ -747,6 +768,7 @@
       <div class="designPickerRow">
         <div class="designPreview"><canvas id="designPreviewCanvas" width="280" height="180"></canvas><div>プレビュー（エフェクト表示）</div></div>
       </div>
+      <div id="skinBox"></div>
       <div id="rwEquip"></div>
       <div id="fighterTypeBox"></div>
       <div id="bulletColorBox"></div>
@@ -971,17 +993,30 @@ const PLAYER_COLORS = {
 function normalizePlayerColorId(id){
   if(typeof id !== "string") return "white";
   if(Object.prototype.hasOwnProperty.call(PLAYER_COLORS,id)) return id;
+  if(/^p#[0-9a-fA-F]{6}$/.test(id)) return id.toLowerCase();
   return /^#[0-9a-fA-F]{6}$/.test(id) ? id.toLowerCase() : "white";
 }
 let playerColor = "white";
 try{ playerColor = normalizePlayerColorId(localStorage.getItem(PLAYER_COLOR_KEY)||"white"); }catch(e){}
+// 自機の見た目（スキン）："seal"（アザラシ）／"penguin"（ペンギン）。敵は常にアザラシ。
+// ペンギンは背中と腕の色だけ変えられる（目・くちばし・足は固定）。アザラシの色(playerColor)とは別に保存する。
+const PLAYER_SKIN_KEY = "mofuPlayerSkinV1", PENGUIN_COLOR_KEY = "mofuPenguinColorV1", PENGUIN_DEFAULT_COLOR = "#b4c6ee";
+let playerSkin = "seal", penguinColor = PENGUIN_DEFAULT_COLOR;
+function normalizePenguinHex(v){   // 旧版の初期色（暗い紺 #4d4f6b）は、新しいパステルの初期色に置きかえる
+  if(typeof v!=="string" || !/^#[0-9a-fA-F]{6}$/.test(v)) return PENGUIN_DEFAULT_COLOR;
+  v=v.toLowerCase(); return v==="#4d4f6b" ? PENGUIN_DEFAULT_COLOR : v;
+}
+try{ if(localStorage.getItem(PLAYER_SKIN_KEY)==="penguin") playerSkin="penguin"; penguinColor=normalizePenguinHex(localStorage.getItem(PENGUIN_COLOR_KEY)); }catch(e){}
+// 今使っている見た目の色ID。ペンギンは "p#rrggbb"（マルチの色共有もこの形で流す。古い版では白アザラシになるだけ）
+function activeColorId(){ return playerSkin==="penguin" ? "p"+penguinColor : playerColor; }
 function darkenPlayerHex(hex){
   const v=hex.replace("#","");
   const rgb=[0,2,4].map(i=>Math.max(0,Math.round(parseInt(v.slice(i,i+2),16)*0.62)));
   return "#"+rgb.map(n=>n.toString(16).padStart(2,"0")).join("");
 }
-function getPlayerColorData(id=playerColor){
+function getPlayerColorData(id=activeColorId()){
   const value=normalizePlayerColorId(id);
+  if(/^p#[0-9a-f]{6}$/.test(value)){ const hx=value.slice(1); return {name:"ペンギン",color:hx,dark:darkenPlayerHex(hx),skin:"penguin"}; }
   if(/^#[0-9a-f]{6}$/.test(value)) return {name:"カスタム",color:value,dark:darkenPlayerHex(value)};
   return PLAYER_COLORS[value] || PLAYER_COLORS.white;
 }
@@ -2439,11 +2474,145 @@ function drawSealFighter(g, x, y, r, bodyAng, turretAng, plateCol){
   drawSealOne(g, sealChildColor(fill), x-Math.cos(bodyAng)*r*0.25, y-Math.sin(bodyAng)*r*0.25, r, turretAng, 0.72, 88, 1.7); // ★子どもは従来(0.60)の1.2倍（1.5倍にしたあと80%）
   return true;
 }
+
+/* ================================================================
+   ペンギン（自機専用スキン）：真上から見た、お腹で滑るペンギン
+   車体＝大きなペンギン（進む向き）、砲台＝同じ絵を縮小して背中に乗せた小さなペンギン（照準の向き）
+   背中・腕の色だけ変わる。目・くちばし・足・お腹の白は固定。
+   ================================================================ */
+const PENGUIN_SC = 0.2;                      // 絵の座標 → スプライトpx
+const PENGUIN_X0 = 380, PENGUIN_Y0 = 410;    // 体の中心(0,0)がスプライト内で (X0,Y0) に当たる
+const PENGUIN_W = 760, PENGUIN_H = 800;
+const PENGUIN_LEN = 750;                     // くちばし〜尾の長さ（当たり判定の直径に合わせる）
+const PENGUIN_CACHE = {};
+function penguinRGB(hex){
+  const h=/^#[0-9a-fA-F]{6}$/.test(hex)?hex:PENGUIN_DEFAULT_COLOR;
+  return [1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+}
+function penguinMix(hex,to,k){ const a=penguinRGB(hex); return "#"+a.map((v,i)=>Math.max(0,Math.min(255,Math.round(v+(to[i]-v)*k))).toString(16).padStart(2,"0")).join(""); }
+function penguinTraceBack(c){   // 頭〜胴〜尾（暗い背中）
+  c.beginPath(); c.moveTo(0,-322);
+  c.bezierCurveTo(120,-326,168,-292,200,-238);
+  c.bezierCurveTo(190,-200,178,-160,183,-100);
+  c.bezierCurveTo(206,-40,200,50,182,120);
+  c.bezierCurveTo(162,200,108,262,62,305);
+  c.bezierCurveTo(48,328,24,360,0,374);
+  c.bezierCurveTo(-24,360,-48,328,-62,305);
+  c.bezierCurveTo(-108,262,-162,200,-182,120);
+  c.bezierCurveTo(-200,50,-206,-40,-183,-100);
+  c.bezierCurveTo(-178,-160,-190,-200,-200,-238);
+  c.bezierCurveTo(-168,-292,-120,-326,0,-322);
+  c.closePath();
+}
+function penguinSprite(col,lw){
+  const key=col+"|"+lw;
+  if(PENGUIN_CACHE[key]) return PENGUIN_CACHE[key];
+  const cv=document.createElement("canvas");
+  cv.width=Math.ceil(PENGUIN_W*PENGUIN_SC); cv.height=Math.ceil(PENGUIN_H*PENGUIN_SC);
+  const c=cv.getContext("2d");
+  c.scale(PENGUIN_SC,PENGUIN_SC); c.translate(PENGUIN_X0,PENGUIN_Y0);
+  const OUT=penguinMix(col,[0,0,0],0.36), WHITE="#fbfbf9", ORANGE="#f3c26a", PUPIL="#414454";
+  c.lineJoin="round"; c.lineCap="round"; c.lineWidth=lw; c.strokeStyle=OUT;
+  // 足（体の後ろ）
+  for(const s of [1,-1]){
+    c.save(); c.scale(s,1);
+    c.beginPath(); c.moveTo(178,240);
+    c.bezierCurveTo(212,262,246,290,248,322);
+    c.bezierCurveTo(249,344,228,348,218,340);
+    c.bezierCurveTo(214,362,196,368,186,358);
+    c.bezierCurveTo(176,372,150,372,142,352);
+    c.lineTo(112,296);
+    c.bezierCurveTo(130,282,150,262,160,246);
+    c.closePath();
+    c.fillStyle=ORANGE; c.fill();
+    c.save(); c.clip();
+    const g=c.createLinearGradient(0,238,0,300); g.addColorStop(0,"rgba(214,140,60,.55)"); g.addColorStop(1,"rgba(214,140,60,0)");
+    c.fillStyle=g; c.fillRect(100,230,170,80); c.restore();
+    c.stroke(); c.restore();
+  }
+  // 腕（背中と同じ色）
+  for(const s of [1,-1]){
+    c.save(); c.scale(s,1);
+    // ヒレを付け根を中心に約30度、体側へ寄せる
+    c.translate(180,-228); c.rotate(Math.PI/6); c.translate(-180,228);
+    c.beginPath(); c.moveTo(180,-228);
+    // ヒレの先端を少し尖らせ、丸い団子状にならないようにする
+    c.bezierCurveTo(250,-236,316,-194,358,-145);
+    c.bezierCurveTo(332,-135,306,-114,279,-101);
+    c.bezierCurveTo(235,-82,191,-105,158,-123);
+    c.closePath(); c.fillStyle=col; c.fill();
+    c.save(); c.clip();
+    const g=c.createLinearGradient(0,-232,0,-110); g.addColorStop(0,"rgba(0,0,0,.28)"); g.addColorStop(1,"rgba(0,0,0,0)");
+    c.fillStyle=g; c.fillRect(140,-240,230,160); c.restore();
+    c.stroke(); c.restore();
+  }
+  // お腹の白（左右にふちだけ見える）
+  c.beginPath(); c.moveTo(0,-120);
+  c.bezierCurveTo(155,-118,252,-40,250,60);
+  c.bezierCurveTo(248,165,208,288,84,328);
+  c.bezierCurveTo(52,334,20,336,0,336);
+  c.bezierCurveTo(-20,336,-52,334,-84,328);
+  c.bezierCurveTo(-208,288,-248,165,-250,60);
+  c.bezierCurveTo(-252,-40,-155,-118,0,-120);
+  c.closePath(); c.fillStyle=WHITE; c.fill(); c.stroke();
+  // 背中（色が変わる）
+  penguinTraceBack(c); c.fillStyle=col; c.fill();
+  // つや
+  c.save(); penguinTraceBack(c); c.clip();
+  c.fillStyle="rgba(255,255,255,.2)"; c.beginPath(); c.moveTo(147,108);
+  c.bezierCurveTo(165,125,160,180,90,232); c.bezierCurveTo(125,180,138,150,147,108); c.fill();
+  // 目の白（頭の中にだけ描く）
+  for(const s of [1,-1]){
+    // しずく形：くちばしの根もとがとがり、外側の下が丸い。内側のふちはゆるく内へへこむ斜めの線
+    c.fillStyle=WHITE; c.beginPath(); c.moveTo(s*46,-320);
+    c.bezierCurveTo(s*112,-338,s*194,-310,s*194,-240);
+    c.bezierCurveTo(s*194,-194,s*156,-166,s*116,-180);
+    c.bezierCurveTo(s*106,-186,s*98,-194,s*92,-204);
+    c.bezierCurveTo(s*76,-246,s*58,-290,s*46,-320); c.fill();
+  }
+  c.restore();
+  penguinTraceBack(c); c.stroke();
+  // 目（固定色・ハイライトなし）
+  for(const s of [1,-1]){
+    c.fillStyle=PUPIL; c.beginPath(); c.ellipse(s*108,-258,27,31,0,0,7); c.fill();
+  }
+  // くちばし（固定色）
+  c.beginPath(); c.moveTo(0,-369);
+  c.bezierCurveTo(23,-368,49,-348,47,-330);
+  c.bezierCurveTo(45,-315,20,-309,0,-309);
+  c.bezierCurveTo(-20,-309,-45,-315,-47,-330);
+  c.bezierCurveTo(-49,-348,-23,-368,0,-369);
+  c.closePath(); c.fillStyle=ORANGE; c.fill(); c.stroke();
+  c.fillStyle="rgba(255,255,255,.38)";
+  c.beginPath(); c.ellipse(-9,-348,9,4,-0.35,0,Math.PI*2); c.fill();
+  return (PENGUIN_CACHE[key]=cv);
+}
+function drawPenguinOne(g,col,x,y,r,ang,k,lw){
+  const spr=penguinSprite(col,lw); if(!spr) return;
+  const m=(r*2.0/PENGUIN_LEN)*k/PENGUIN_SC;
+  g.save(); g.translate(x,y); g.rotate(ang+Math.PI/2);
+  g.imageSmoothingEnabled=true; g.imageSmoothingQuality="high";
+  g.drawImage(spr, -PENGUIN_X0*PENGUIN_SC*m, -PENGUIN_Y0*PENGUIN_SC*m, spr.width*m, spr.height*m);
+  g.restore();
+}
+function drawPenguinFighter(g,x,y,r,bodyAng,turretAng,plateCol){
+  const col=(plateCol && /^#[0-9a-fA-F]{6}$/.test(plateCol.color)) ? plateCol.color.toLowerCase() : PENGUIN_DEFAULT_COLOR;
+  drawPenguinOne(g,col,x,y,r,bodyAng,1.12,20);                                  // 大きなペンギン（車体）
+  drawPenguinOne(g,penguinMix(col,[255,255,255],0.3),                           // 小さなペンギン（背中・照準の向き）
+    x-Math.cos(bodyAng)*r*0.25, y-Math.sin(bodyAng)*r*0.25, r, turretAng, 0.72, 30);
+  return true;
+}
+// 自機の見た目（skin）に合わせて描き分ける。敵は skin を持たないので常にアザラシ。
+function drawFighterSkin(g,x,y,r,bodyAng,turretAng,plateCol,skin){
+  if(skin==="penguin") return drawPenguinFighter(g,x,y,r,bodyAng,turretAng,plateCol);
+  return drawSealFighter(g,x,y,r,bodyAng,turretAng,plateCol);
+}
 function makePlayer(x,y,pidx=0){
   lastMoveAngle = -Math.PI/2; // ★ミサイルの発射方向もリセット
   const playerFighterType = mp.active && Array.isArray(mp.fighterTypes)
     ? (mp.fighterTypes[pidx] || "A")
     : activeFighterType();
+  const _pcd = getPlayerColorData(mp.active && Array.isArray(mp.playerColors) ? mp.playerColors[pidx] : activeColorId());
   return {
     isPlayer:true, x, y, vx:0, vy:0, angle:-Math.PI/2, turretAngle:-Math.PI/2,
     r:FIGHTER_R, speed:(gameMode === "rush" ? PLAYER_SPEED*2 : PLAYER_SPEED), hp:1, alive:true,
@@ -2453,8 +2622,9 @@ function makePlayer(x,y,pidx=0){
     fireBuffered:false, // ★発射間隔制限中に押された入力を覚えておく（先行入力）
     invuln:2.0,  // ★復活直後の無敵時間(秒)
     blink:0,
-    color: getPlayerColorData(mp.active && Array.isArray(mp.playerColors) ? mp.playerColors[pidx] : playerColor).color,
-    dark:  getPlayerColorData(mp.active && Array.isArray(mp.playerColors) ? mp.playerColors[pidx] : playerColor).dark,
+    color: _pcd.color,
+    dark:  _pcd.dark,
+    skin:  _pcd.skin || "seal", // 自機だけペンギンにできる（敵は常にアザラシ）
     pidx, fireLock:1.0, // マルチ：2Pの開始直後の射撃ロック
   };
 }
@@ -5424,7 +5594,7 @@ function mpGuestHello(c){
     if(mp.client!==c || mp.active || !mp.searching) return;
     if(n++ >= 8){ mpRetry(); return; }
     // ゲストが選んでいるアザラシタイプをホストへ伝える。
-    mpSend(EV.HELLO, {tankType:activeFighterType(), playerColor});
+    mpSend(EV.HELLO, {tankType:activeFighterType(), playerColor:activeColorId()});
     mp.helloTimer = setTimeout(tick, 1000);
   };
   tick();
@@ -5578,11 +5748,11 @@ function mpBeginGame(role, lv){
   // 1P＝ホスト、2P＝ゲスト。選択情報を共有してからアザラシを生成する。
   if(role === "host"){
     mp.fighterTypes = [activeFighterType(), normalizeFighterType(mp.remoteFighterType)];
-    mp.playerColors = [playerColor, normalizePlayerColorId(mp.remotePlayerColor)];
+    mp.playerColors = [activeColorId(), normalizePlayerColorId(mp.remotePlayerColor)];
   } else {
     const receivedTypes = lv && Array.isArray(lv.pt) ? lv.pt : ["A", activeFighterType()];
     mp.fighterTypes = [normalizeFighterType(receivedTypes[0]), normalizeFighterType(receivedTypes[1])];
-    const receivedColors = lv && Array.isArray(lv.pc) ? lv.pc : ["white", playerColor];
+    const receivedColors = lv && Array.isArray(lv.pc) ? lv.pc : ["white", activeColorId()];
     mp.playerColors = [normalizePlayerColorId(receivedColors[0]), normalizePlayerColorId(receivedColors[1])];
   }
   mp.searching = false; mp.active = true; mp.role = role;
@@ -6471,7 +6641,7 @@ function drawFighter(t){
   ctx.translate(t.x,t.y);
 
   // 親アザラシ（進む向き）＋背中の子アザラシ（照準の向き）
-  drawSealFighter(ctx, 0, 0, t.r, t.angle, t.turretAngle, {color:t.color || SEAL_PLAYER_COLOR.color, dark:t.dark || SEAL_PLAYER_COLOR.dark});
+  drawFighterSkin(ctx, 0, 0, t.r, t.angle, t.turretAngle, {color:t.color || SEAL_PLAYER_COLOR.color, dark:t.dark || SEAL_PLAYER_COLOR.dark}, t.skin);
 
   // 耐久ゲージ（HPが2以上の敵のみ表示）
   if(!t.isPlayer && t.maxHp>1){
@@ -6798,7 +6968,7 @@ shareGameNativeBtn.addEventListener("click", async ()=>{
 });
 
 const designScreen=document.getElementById("designScreen");
-document.getElementById("designBtnTitle").addEventListener("click",()=>{designScreen.classList.remove("hidden");paintDesignPreview();renderFighterType();renderBulletColor();renderPlayerColor();renderPresets();});
+document.getElementById("designBtnTitle").addEventListener("click",()=>{designScreen.classList.remove("hidden");renderSkin();paintDesignPreview();renderFighterType();renderBulletColor();renderPlayerColor();renderPresets();});
 document.getElementById("designCloseBtn").addEventListener("click",()=>{designScreen.classList.add("hidden");});
 
 
@@ -7207,7 +7377,24 @@ function showContinueScreen(){
     startScreen.classList.remove("hidden");
     return;
   }
-  continueStats.innerHTML = `モード：<b>${getModeLabel(saved.mode)}</b><br>ステージ：<b>${formatContinueStage(saved)}</b><br>残機：<b>${Math.max(0, Math.floor(saved.lives))}</b>`;
+  continueStats.innerHTML = `モード：<b>${getModeLabel(saved.mode)}</b><br>ステージ：<b>${formatContinueStage(saved)}</b>`;
+  // 再開されるステージのプレビュー（ステージクリア画面の「次のステージ」と同じ絵）
+  const pvBox = document.getElementById("continuePreview");
+  if(pvBox){
+    pvBox.innerHTML = "";
+    try{
+      const num = Math.max(1, Math.floor(saved.stageNum));
+      const lv = LEVELS[(num - 1) % LEVELS.length];
+      if(lv && lv.map){
+        const pv = makeStagePreview(lv.map, stageBackgroundColorFor(num), lv);
+        pv.className = "clearNextPreview";
+        pvBox.appendChild(pv);
+      }
+    }catch(err){}
+  }
+  // 残機は、次のステージへ進む画面と同じハート表示
+  const livesBox = document.getElementById("continueLives");
+  if(livesBox) livesBox.innerHTML = '残機：' + clearLivesHtml(Math.max(0, Math.floor(saved.lives)));
   startScreen.classList.add("hidden");
   continueScreen.classList.remove("hidden");
 }
@@ -7242,10 +7429,10 @@ function renderFighterType(){
   const box=document.getElementById("fighterTypeBox"); if(!box) return;
   const list=unlockedFighterTypes();
   if(list.length<2){ box.innerHTML=""; return; } // 30クリア前は今まで通りの表示
-  const cur=activeFighterType();
-  box.innerHTML='<div class="rwRowLabel">アザラシ</div><div class="rwChips">'
-    +list.map(id=>'<button class="rwChip'+(cur===id?' on':'')+'" data-fighter="'+id+'">アザラシ'+id+'</button>').join("")
-    +'</div>'+(FIGHTER_TYPE_INFO[cur]?'<div class="rwHint">'+FIGHTER_TYPE_INFO[cur]+'</div>':'');
+  const cur=activeFighterType(), nm=(playerSkin==="penguin"?"ペンギン":"アザラシ");
+  box.innerHTML='<div class="rwRowLabel">'+nm+'</div><div class="rwChips">'
+    +list.map(id=>'<button class="rwChip'+(cur===id?' on':'')+'" data-fighter="'+id+'">'+nm+id+'</button>').join("")
+    +'</div>'+(FIGHTER_TYPE_INFO[cur]?'<div class="rwHint">'+FIGHTER_TYPE_INFO[cur].replace("アザラシ",nm)+'</div>':'');
 }
 document.getElementById("fighterTypeBox").addEventListener("click",e=>{
   const b=e.target.closest("[data-fighter]"); if(!b) return;
@@ -7254,6 +7441,25 @@ document.getElementById("fighterTypeBox").addEventListener("click",e=>{
   fighterType=id;
   try{ localStorage.setItem(FIGHTER_TYPE_KEY,id); }catch(err){}
   renderFighterType();
+});
+// ---- 見た目（アザラシ／ペンギン）。選んだ自分だけが変わり、敵はアザラシのまま ----
+function renderSkin(){
+  const box=document.getElementById("skinBox"); if(!box) return;
+  box.innerHTML='<div class="rwRowLabel">見た目</div><div class="rwChips">'
+    +[["seal","アザラシ"],["penguin","ペンギン"]].map(a=>'<button class="rwChip'+(playerSkin===a[0]?' on':'')+'" data-skin="'+a[0]+'">'+a[1]+'</button>').join("")
+    +'</div><div class="rwHint">敵はアザラシのままです。</div>';
+}
+function refreshPlayerLook(){   // ゲーム中の自機にも今の見た目・色を反映（マルチ中は対戦開始時の共有を使う）
+  const p=getPlayerColorData();
+  if(player && !mp.active){ player.color=p.color; player.dark=p.dark; player.skin=p.skin||"seal"; }
+}
+document.getElementById("skinBox").addEventListener("click",e=>{
+  const b=e.target.closest("[data-skin]"); if(!b) return;
+  const id=(b.dataset.skin==="penguin")?"penguin":"seal";
+  if(id===playerSkin) return;
+  playerSkin=id;
+  try{ localStorage.setItem(PLAYER_SKIN_KEY,id); }catch(err){}
+  refreshPlayerLook(); renderSkin(); renderFighterType(); renderPlayerColor(); paintDesignPreview();
 });
 function renderBulletColor(){
   const box=document.getElementById("bulletColorBox"); if(!box) return;
@@ -7273,7 +7479,8 @@ document.getElementById("bulletColorBox").addEventListener("click",e=>{
 });
 function renderPlayerColor(){
   const box=document.getElementById("playerColorBox"); if(!box) return;
-  box.innerHTML='<div class="playerColorPicker"><canvas id="playerColorWheel" width="240" height="240" aria-label="色の円環"></canvas>'
+  const hint = playerSkin==="penguin" ? '<div class="rwHint" style="text-align:center">背中と腕の色が変わります（目・くちばし・足は固定）</div>' : '';
+  box.innerHTML=hint+'<div class="playerColorPicker"><canvas id="playerColorWheel" width="240" height="240" aria-label="色の円環"></canvas>'
     +'<div class="playerColorActions"><div id="playerColorSwatch"></div><div id="playerColorValue"></div>'
     +'<button type="button" class="rwChip" id="playerColorReset">デフォルトに戻す</button></div></div>';
   drawPlayerColorWheel();
@@ -7291,38 +7498,45 @@ function rgbToHsl(hex){
   if(d){s=d/(1-Math.abs(2*l-1));if(max===r)h=60*(((g-b)/d)%6);else if(max===g)h=60*((b-r)/d+2);else h=60*((r-g)/d+4);}
   return {h:(h+360)%360,s,l};
 }
-let playerColorWheelImageData=null;
+// 円環の色：アザラシ・ペンギン共通のパステル
+function wheelRGB(hue,sat){ return hslToRgb(hue,sat,1-0.25*Math.pow(sat,0.72)); }
+function wheelSat(hsl){ return hsl.s; }
+const playerColorWheelCache={};
 function drawPlayerColorWheel(){
   const cv=document.getElementById("playerColorWheel"); if(!cv) return;
   const ctx=cv.getContext("2d"),w=cv.width,h=cv.height,cx=w/2,cy=h/2,R=Math.min(w,h)/2-4;
+  let playerColorWheelImageData=playerColorWheelCache[playerSkin]||null;
   if(!playerColorWheelImageData){
     const img=ctx.createImageData(w,h);
     for(let y=0;y<h;y++) for(let x=0;x<w;x++){
       const dx=x-cx,dy=cy-y,dist=Math.hypot(dx,dy),i=(y*w+x)*4;
       if(dist<=R){
         const sat=dist/R, hue=(Math.atan2(dy,dx)*180/Math.PI+360)%360;
-        const light=1-0.25*Math.pow(sat,0.72);
-        const rgb=hslToRgb(hue,sat,light);
+        const rgb=wheelRGB(hue,sat);
         img.data[i]=rgb[0];img.data[i+1]=rgb[1];img.data[i+2]=rgb[2];img.data[i+3]=255;
       }else{img.data[i+3]=0;}
     }
-    playerColorWheelImageData=img;
+    playerColorWheelImageData=playerColorWheelCache[playerSkin]=img;
   }
   ctx.putImageData(playerColorWheelImageData,0,0);
-  const color=getPlayerColorData().color, hsl=rgbToHsl(color), radius=R*hsl.s, angle=hsl.h*Math.PI/180;
+  const color=getPlayerColorData().color, hsl=rgbToHsl(color), radius=R*wheelSat(hsl), angle=hsl.h*Math.PI/180;
   const px=cx+Math.cos(angle)*radius,py=cy-Math.sin(angle)*radius;
   ctx.beginPath();ctx.arc(px,py,8,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
   ctx.lineWidth=3;ctx.strokeStyle="#ffffff";ctx.stroke();
   ctx.beginPath();ctx.arc(px,py,10,0,Math.PI*2);ctx.lineWidth=1.5;ctx.strokeStyle="rgba(60,75,100,.8)";ctx.stroke();
   const sw=document.getElementById("playerColorSwatch"),val=document.getElementById("playerColorValue");
-  if(sw) sw.style.background=sealPastel(color);
+  if(sw) sw.style.background=(playerSkin==='penguin'?color:sealPastel(color));
   if(val) val.textContent=color.toUpperCase();
 }
 function setPlayerColor(value){
-  playerColor=normalizePlayerColorId(value);
-  try{localStorage.setItem(PLAYER_COLOR_KEY,playerColor);}catch(e){}
-  const p=getPlayerColorData();
-  if(player && !mp.active){player.color=p.color;player.dark=p.dark;}
+  if(playerSkin==="penguin"){   // ペンギンの色（"white" などアザラシ用の名前が来たら初期色に戻す）
+    penguinColor=normalizePenguinHex(value);
+    try{localStorage.setItem(PENGUIN_COLOR_KEY,penguinColor);}catch(e){}
+  }else{
+    playerColor=normalizePlayerColorId(value);
+    try{localStorage.setItem(PLAYER_COLOR_KEY,playerColor);}catch(e){}
+  }
+  refreshPlayerLook();
   drawPlayerColorWheel();paintDesignPreview();
 }
 function choosePlayerColorFromWheel(e){
@@ -7330,8 +7544,8 @@ function choosePlayerColorFromWheel(e){
   const rect=cv.getBoundingClientRect(),scaleX=cv.width/rect.width,scaleY=cv.height/rect.height;
   const x=(e.clientX-rect.left)*scaleX-cv.width/2,y=cv.height/2-(e.clientY-rect.top)*scaleY;
   const R=Math.min(cv.width,cv.height)/2-4,dist=Math.min(R,Math.hypot(x,y));
-  const sat=dist/R,hue=(Math.atan2(y,x)*180/Math.PI+360)%360,light=1-0.25*Math.pow(sat,0.72);
-  const rgb=hslToRgb(hue,sat,light),hex="#"+rgb.map(v=>v.toString(16).padStart(2,"0")).join("");
+  const sat=dist/R,hue=(Math.atan2(y,x)*180/Math.PI+360)%360;
+  const rgb=wheelRGB(hue,sat),hex="#"+rgb.map(v=>v.toString(16).padStart(2,"0")).join("");
   setPlayerColor(hex);
 }
 let playerColorWheelDragging=false;
@@ -7363,9 +7577,11 @@ function renderPresets(){
   box.innerHTML='<div class="rwRowLabel" style="text-align:center">プリセット（3つまで保存）</div>'+list.map((p,i)=>{
     let info='<span>未保存</span>';
     if(p){
-      const c=getPlayerColorData(p.color);
+      const isP=(p.skin==="penguin");
+      const c=getPlayerColorData(isP?("p"+normalizePenguinHex(p.pcolor)):p.color);
       const bn=(BULLET_COLORS[p.bullet]||BULLET_COLORS.blue).name;
-      info='<span class="presetDot" style="background:'+sealPastel(c.color)+';border-color:'+c.dark+'"></span><span>弾：'+bn+(p.fighter==="B"||p.fighter==="C"?'・アザラシ'+p.fighter:'')+'</span>';
+      const tp=(p.fighter==="B"||p.fighter==="C")?p.fighter:"";
+      info='<span class="presetDot" style="background:'+(isP?c.color:sealPastel(c.color))+';border-color:'+c.dark+'"></span><span>弾：'+bn+(isP?'・ペンギン'+tp:(tp?'・アザラシ'+tp:''))+'</span>';
     }
     return '<div class="presetSlot"><div class="presetName">プリセット'+(i+1)+'</div><div class="presetInfo">'+info+'</div>'
       +'<button type="button" class="rwChip" data-preset-save="'+i+'">保存</button>'
@@ -7379,7 +7595,7 @@ document.getElementById("presetBox").addEventListener("click",e=>{
     const i=Number(sb.dataset.presetSave);
     if(list[i] && !confirm("プリセット"+(i+1)+"を上書きしますか？")) return;
     const eq=(window.rwGetEq?rwGetEq():{aura:"",trail:""});
-    list[i]={color:playerColor,bullet:bulletColor,fighter:activeFighterType(),aura:eq.aura,trail:eq.trail};
+    list[i]={color:playerColor,bullet:bulletColor,fighter:activeFighterType(),aura:eq.aura,trail:eq.trail,skin:playerSkin,pcolor:penguinColor};
     savePresets(list); renderPresets();
   }else if(lb){
     const p=list[Number(lb.dataset.presetLoad)]; if(!p) return;
@@ -7390,8 +7606,13 @@ document.getElementById("presetBox").addEventListener("click",e=>{
       try{localStorage.setItem(FIGHTER_TYPE_KEY,fighterType);}catch(err){}
     }
     if(window.rwSetEq) rwSetEq(p.aura||"",p.trail||"");
-    setPlayerColor(p.color);
-    renderFighterType(); renderBulletColor(); renderPlayerColor(); paintDesignPreview();
+    // 見た目（アザラシ／ペンギン）とそれぞれの色を呼び出す（スキン追加前のプリセットはアザラシ）
+    playerSkin=(p.skin==="penguin")?"penguin":"seal";
+    penguinColor=normalizePenguinHex(p.pcolor);
+    playerColor=normalizePlayerColorId(p.color);
+    try{ localStorage.setItem(PLAYER_SKIN_KEY,playerSkin); localStorage.setItem(PENGUIN_COLOR_KEY,penguinColor); localStorage.setItem(PLAYER_COLOR_KEY,playerColor); }catch(err){}
+    refreshPlayerLook();
+    renderSkin(); renderFighterType(); renderBulletColor(); renderPlayerColor(); paintDesignPreview();
     try{ammoDirty=true;}catch(err){}
   }
 });
@@ -7399,7 +7620,7 @@ function paintDesignPreview(){
   const cv=document.getElementById("designPreviewCanvas"); if(!cv) return;
   const x=cv.getContext("2d"); x.clearRect(0,0,cv.width,cv.height); x.save(); x.translate(cv.width/2,cv.height/2);
   const pc=getPlayerColorData();
-  drawSealFighter(x,0,0,38,0,0,{color:pc.color,dark:pc.dark});
+  drawFighterSkin(x,0,0,38,0,0,{color:pc.color,dark:pc.dark},pc.skin);
   drawNormalBullet(x,78,0,BULLET_R*2); // 通常弾の色のプレビュー
   x.restore();
 }
