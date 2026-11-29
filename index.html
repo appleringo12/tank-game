@@ -222,7 +222,11 @@
   #stageClearScreen .killCell{display:flex; flex:0 0 auto; flex-direction:column; align-items:center; justify-content:flex-start; min-width:34px;}
   #stageClearScreen .killGrave{width:clamp(34px,9vw,44px); height:clamp(34px,9vw,44px); object-fit:contain; image-rendering:auto;}
   #stageClearScreen .killLabel{font-size:clamp(9px,2.5vw,11px); color:#8a6f97; font-weight:700; line-height:1.2; white-space:nowrap;}
-  #stageClearScreen .killCount{font-size:clamp(11px,3vw,14px); color:#4a9fd2; font-weight:700; line-height:1.2; margin-top:1px;}
+  #stageClearScreen .killCount{font-size:clamp(9px,2.35vw,11px); color:#4a9fd2; font-weight:700; line-height:1.2; margin-top:1px; white-space:nowrap; letter-spacing:-.25px;}
+  #stageClearScreen .killTotalCell{min-width:34px;}
+  /* 「合計」は墓アイコンと同じ高さの枠内に置き、下の数字を他のお墓の×数字と揃える */
+  #stageClearScreen .killTotalLabel{display:flex;align-items:center;justify-content:center;width:clamp(34px,9vw,44px);height:clamp(34px,9vw,44px);box-sizing:border-box;font-size:clamp(10px,2.6vw,12px);color:#579bc9;font-weight:700;line-height:1.2;white-space:nowrap;}
+  #stageClearScreen .killTotalCount{color:#4a9fd2;}
   #stageClearScreen .killHeading{font-size:11px; color:#7aa3be; font-weight:700; letter-spacing:1px; margin-top:4px;}
   #stageClearScreen .killEmpty{font-size:12px; color:#8a6f97; margin-top:5px;}
   #stageClearScreen .mpKillBoards{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;width:100%;max-width:390px;margin:8px auto 0;box-sizing:border-box;}
@@ -231,7 +235,9 @@
   #stageClearScreen .mpKillItems{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:5px 3px;width:100%;}
   #stageClearScreen .mpKillItems .killCell{min-width:clamp(28px,7.5vw,40px);}
   #stageClearScreen .mpKillItems .killGrave{width:clamp(28px,7.5vw,40px);height:clamp(28px,7.5vw,40px);}
-  #stageClearScreen .mpKillItems .killCount{font-size:clamp(10px,2.8vw,13px);}
+  #stageClearScreen .mpKillItems .killCount{font-size:clamp(8px,2vw,10px); white-space:nowrap; letter-spacing:-.3px;}
+  #stageClearScreen .mpKillItems .killTotalCell{min-width:clamp(28px,7.5vw,40px);}
+  #stageClearScreen .mpKillItems .killTotalLabel{width:clamp(28px,7.5vw,40px);height:clamp(28px,7.5vw,40px);font-size:clamp(8px,2vw,10px);}
   #stageClearScreen .mpKillEmpty{font-size:11px;color:#8a6f97;padding:7px 1px;}
   #stageClearScreen .tapHint{margin-top:6px; width:100%; max-width:100%; box-sizing:border-box; padding:0 8px; font-size:12px; line-height:1.5; color:#a98bb0; letter-spacing:.5px; white-space:normal; overflow-wrap:anywhere; text-wrap:balance; animation:pulse 1.2s infinite;}
   @keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
@@ -3226,7 +3232,7 @@ function damageFighter(t,killer){
     t.alive=false;
     if(!t.isPlayer) addKill(killer, t.type);   // 撃破数と、倒された敵の種類を記録
     else if(mp.active){
-      enemyKillCounts.player = (enemyKillCounts.player || 0) + 1; // 全体の互換用累計
+      incrementCappedKillCount(enemyKillCounts, "player"); // 味方のお墓（敵撃破合計には含めない）
       const creditedPlayer = mpPlayerIndex(killer);
       if(creditedPlayer >= 0) addPlayerGrave(creditedPlayer); // 味方を倒したプレイヤー側にだけ記録
     }
@@ -3653,6 +3659,14 @@ function drawGraves(){
    ・どの敵が倒れたかは、敵同士の攻撃で倒れた場合も記録する
    ================================================================ */
 let killCount = [0,0];
+const MAX_CLEAR_KILL_COUNT = 999;
+function cappedClearKillCount(value){
+  const n = Number(value);
+  return Number.isFinite(n) ? Math.max(0, Math.min(MAX_CLEAR_KILL_COUNT, Math.floor(n))) : 0;
+}
+function incrementCappedKillCount(target, key){
+  target[key] = Math.min(MAX_CLEAR_KILL_COUNT, cappedClearKillCount(target[key]) + 1);
+}
 function createEnemyKillCounts(){
   const out = {};
   for(const type of Object.keys(ENEMY_TYPES)) out[type] = 0;
@@ -3664,7 +3678,7 @@ function normalizeEnemyKillCounts(source){
   if(source && typeof source === "object"){
     for(const type of Object.keys(out)){
       const n = Number(source[type]);
-      if(Number.isFinite(n) && n > 0) out[type] = Math.floor(n);
+      if(Number.isFinite(n) && n > 0) out[type] = cappedClearKillCount(n);
     }
   }
   return out;
@@ -3684,18 +3698,18 @@ function mpPlayerIndex(killer){
 }
 function addPlayerGrave(playerIndex){
   if(playerIndex < 0 || playerIndex > 1) return;
-  playerKillCounts[playerIndex].player = (playerKillCounts[playerIndex].player || 0) + 1;
+  incrementCappedKillCount(playerKillCounts[playerIndex], "player");
 }
 function addKill(killer, enemyType){
   if(enemyType && Object.prototype.hasOwnProperty.call(enemyKillCounts, enemyType)){
-    enemyKillCounts[enemyType]++; // 既存の全体累計（ソロ・互換用）
+    incrementCappedKillCount(enemyKillCounts, enemyType); // 全体の敵種類別累計（敵が敵を倒した場合も敵の墓には反映）
   }
-  if(!mp.active){ killCount[0]++; return; }
+  if(!mp.active){ killCount[0] = cappedClearKillCount(killCount[0] + 1); return; }
   const i = mpPlayerIndex(killer);
   // プレイヤーが倒した敵だけ、そのプレイヤーの欄に加算する。敵同士の撃破は個人欄に入れない。
   if(i >= 0 && enemyType && Object.prototype.hasOwnProperty.call(playerKillCounts[i], enemyType)){
-    playerKillCounts[i][enemyType]++;
-    killCount[i]++;
+    incrementCappedKillCount(playerKillCounts[i], enemyType);
+    killCount[i] = cappedClearKillCount(killCount[i] + 1);
   }
 }
 const _graveIconUrls = {};
@@ -3718,20 +3732,33 @@ function graveIconURL(type){
   }catch(e){ _graveIconUrls[key] = ""; }
   return _graveIconUrls[key];
 }
+function totalEnemyDefeated(){
+  // 敵のお墓だけを合計する。player（味方のお墓）は合計から除外し、表示は999で上限にする。
+  const total = Object.entries(enemyKillCounts).reduce((sum,[type,count])=> type === "player" ? sum : sum + cappedClearKillCount(count), 0);
+  return Math.min(MAX_CLEAR_KILL_COUNT, total);
+}
+function clearTotalCellHtml(){
+  // 「合計」の文字を墓アイコンと同じ高さに置き、数字は他のお墓の×数字と同じ位置・書式に揃える。
+  return `<div class="killCell killTotalCell"><span class="killTotalLabel">合計</span><span class="killCount killTotalCount">× ${totalEnemyDefeated()}</span></div>`;
+}
 function clearKillsHtml(){
   const cells = Object.entries(enemyKillCounts)
-    .filter(([,count])=>count>0)
-    .map(([type,count])=>`<div class="killCell"><img class="killGrave" src="${graveIconURL(type)}" alt="${type === "player" ? "味方" : "敵"}のお墓"><span class="killCount">× ${count}</span></div>`)
+    .filter(([type,count])=>type!=="player" && count>0)
+    .map(([type,count])=>`<div class="killCell"><img class="killGrave" src="${graveIconURL(type)}" alt="敵のお墓"><span class="killCount">× ${cappedClearKillCount(count)}</span></div>`)
     .join("");
-  return cells ? `<div class="killRow">${cells}</div>` : `<div class="killEmpty">まだ倒した敵はいません</div>`;
+  // 敵のお墓の並びの一番最後に、合計を置く（独立した行は作らない）。
+  return `<div class="killRow">${cells}${clearTotalCellHtml()}</div>`;
 }
 function mpPlayerKillsHtml(){
   const panels = playerKillCounts.map((counts,index)=>{
     const cells = Object.entries(counts || {})
       .filter(([,count])=>count>0)
-      .map(([type,count])=>`<div class="killCell"><img class="killGrave" src="${graveIconURL(type)}" alt="${type === "player" ? "味方" : "敵"}のお墓"><span class="killCount">× ${count}</span></div>`)
+      .map(([type,count])=>`<div class="killCell"><img class="killGrave" src="${graveIconURL(type)}" alt="${type === "player" ? "味方" : "敵"}のお墓"><span class="killCount">× ${cappedClearKillCount(count)}</span></div>`)
       .join("");
-    return `<section class="mpKillPanel"><div class="mpKillTitle">${index+1}P</div><div class="mpKillItems">${cells || '<div class="mpKillEmpty">まだ撃破なし</div>'}</div></section>`;
+    // マルチは2P側の並びの末尾に、1P・2P合算（味方のお墓を除外）の合計を置く。
+    const totalCell = index===1 ? clearTotalCellHtml() : "";
+    const empty = cells ? "" : '<div class="mpKillEmpty">まだ撃破なし</div>';
+    return `<section class="mpKillPanel"><div class="mpKillTitle">${index+1}P</div><div class="mpKillItems">${cells}${empty}${totalCell}</div></section>`;
   }).join("");
   return `<div class="mpKillBoards">${panels}</div>`;
 }
@@ -6077,6 +6104,14 @@ function mpRenderClear(anyDead){
   clearStats.innerHTML = "";
   nextStageInfo.innerHTML = `<div class="enemyIcons">${icons || "なし"}</div>` + mpPlayerKillsHtml();
   clearTapHint.textContent = "まもなく次のステージへ…";
+  // マルチでもソロと同じ次ステージのプレビュー画像を表示する。
+  if(next && next.map){
+    try{
+      const pv = makeStagePreview(next.map, stageBackgroundColorFor(nextNum), next);
+      pv.className = "clearNextPreview";
+      nextStageInfo.prepend(pv);
+    }catch(err){}
+  }
   stageClearScreen.classList.remove("hidden");
 }
 function mpShowClear(){ // ホスト
@@ -6138,7 +6173,7 @@ function mpGuestLoadLevel(o){
   flashStage(formatStageProgress(totalStageProgress));
 }
 function mpGuestClear(o){
-  if(o && Array.isArray(o.k)) killCount = [Math.max(0,o.k[0]|0), Math.max(0,o.k[1]|0)];   // 撃破数はホストが数えたものを使う
+  if(o && Array.isArray(o.k)) killCount = [cappedClearKillCount(o.k[0]), cappedClearKillCount(o.k[1])];   // 撃破数はホストが数えたものを使う
   if(o && o.ek) enemyKillCounts = normalizeEnemyKillCounts(o.ek);                     // 全体累計もホストと同期
   if(o && Array.isArray(o.pk)) playerKillCounts = [normalizePlayerKillCounts(o.pk[0]), normalizePlayerKillCounts(o.pk[1])]; // 1P・2P別の墓記録を同期
   if(window.rwOnClear) rwOnClear(true);
@@ -6595,6 +6630,9 @@ function render(){
     ctx.globalAlpha=1;
   }
 
+  // お墓は弾より奥のレイヤーに描く（弾や弾道が墓に隠れないようにする）。
+  drawGraves();
+
   // 水色アザラシの弾の軌跡（弾が消えたあと薄れていくぶんも含む）
   for(const f of cyanTrailFade) drawCyanTrail(f.pts, 1-f.t/CY_TRAIL_FADE);
   for(const b of bullets){ if(b.cTrail) drawCyanTrail(b.cTrail.concat([{x:b.x,y:b.y}]), 1); }
@@ -6636,9 +6674,6 @@ function render(){
   if(!IS_PC && controlScheme==="C") drawSchemeCLine();
   // ミサイルの着弾予測地点（二重丸＋十字）（操作Bでは出さない）
   if(IS_PC || (controlScheme!=="B" && controlScheme!=="C")) drawMissileTargetPreview();
-
-  // お墓（アザラシより奥に描く）
-  drawGraves();
 
   // アザラシ
   if(window.rwStepAll){ rwStepAll(); rwDrawLayer(0); }
@@ -8178,7 +8213,7 @@ function startGame(continueGame=false, selectedMode=null, startAtStage=1, noReco
     lapNum = Math.max(1, Math.floor(saved.lapNum || Math.ceil(saved.totalStageProgress / 50)));
     totalStageProgress = Math.max(1, Math.floor(saved.totalStageProgress));
     lives = Math.max(1, Math.floor(saved.lives));
-    killCount = [Math.max(0, Math.floor(Number(saved.kills)||0)), 0];   // 続きから：保存した撃破数
+    killCount = [cappedClearKillCount(saved.kills), 0];   // 続きから：保存した撃破数（最大999）
     enemyKillCounts = normalizeEnemyKillCounts(saved.enemyKills);
   }else{
     gameMode = selectedMode === "rush" ? "rush" : "normal";
