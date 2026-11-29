@@ -225,6 +225,14 @@
   #stageClearScreen .killCount{font-size:clamp(11px,3vw,14px); color:#4a9fd2; font-weight:700; line-height:1.2; margin-top:1px;}
   #stageClearScreen .killHeading{font-size:11px; color:#7aa3be; font-weight:700; letter-spacing:1px; margin-top:4px;}
   #stageClearScreen .killEmpty{font-size:12px; color:#8a6f97; margin-top:5px;}
+  #stageClearScreen .mpKillBoards{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;width:100%;max-width:390px;margin:8px auto 0;box-sizing:border-box;}
+  #stageClearScreen .mpKillPanel{min-width:0;padding:5px 3px 6px;border:1px solid #c9dff0;border-radius:10px;background:rgba(255,255,255,.48);box-sizing:border-box;}
+  #stageClearScreen .mpKillTitle{font-size:clamp(12px,3.2vw,15px);font-weight:700;color:#579bc9;line-height:1.4;margin-bottom:3px;}
+  #stageClearScreen .mpKillItems{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:5px 3px;width:100%;}
+  #stageClearScreen .mpKillItems .killCell{min-width:clamp(28px,7.5vw,40px);}
+  #stageClearScreen .mpKillItems .killGrave{width:clamp(28px,7.5vw,40px);height:clamp(28px,7.5vw,40px);}
+  #stageClearScreen .mpKillItems .killCount{font-size:clamp(10px,2.8vw,13px);}
+  #stageClearScreen .mpKillEmpty{font-size:11px;color:#8a6f97;padding:7px 1px;}
   #stageClearScreen .tapHint{margin-top:6px; width:100%; max-width:100%; box-sizing:border-box; padding:0 8px; font-size:12px; line-height:1.5; color:#a98bb0; letter-spacing:.5px; white-space:normal; overflow-wrap:anywhere; text-wrap:balance; animation:pulse 1.2s infinite;}
   @keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
 
@@ -3217,7 +3225,11 @@ function damageFighter(t,killer){
   if(t.hp<=0){
     t.alive=false;
     if(!t.isPlayer) addKill(killer, t.type);   // 撃破数と、倒された敵の種類を記録
-    else if(mp.active) enemyKillCounts.player = (enemyKillCounts.player || 0) + 1; // マルチでは倒れた味方もお墓の累計に加える
+    else if(mp.active){
+      enemyKillCounts.player = (enemyKillCounts.player || 0) + 1; // 全体の互換用累計
+      const creditedPlayer = mpPlayerIndex(killer);
+      if(creditedPlayer >= 0) addPlayerGrave(creditedPlayer); // 味方を倒したプレイヤー側にだけ記録
+    }
     // 敵・自機どちらが倒れたときも、撃破用ヒットストップを発生させる。
     triggerHitStop(ENEMY_KILL_HIT_STOP_MS);
     spawnExplosion(t.x,t.y, t.isPlayer?1.4:1.0);
@@ -3644,6 +3656,7 @@ let killCount = [0,0];
 function createEnemyKillCounts(){
   const out = {};
   for(const type of Object.keys(ENEMY_TYPES)) out[type] = 0;
+  out.player = 0; // 味方プレイヤーのお墓
   return out;
 }
 function normalizeEnemyKillCounts(source){
@@ -3657,13 +3670,33 @@ function normalizeEnemyKillCounts(source){
   return out;
 }
 let enemyKillCounts = createEnemyKillCounts();
+// マルチ用：1P・2Pそれぞれについて、誰を倒したかを種類別に記録する。
+// player は敵ではなく、相手プレイヤー（味方）のお墓を表す。
+function createPlayerKillCounts(){
+  return createEnemyKillCounts();
+}
+function normalizePlayerKillCounts(source){
+  return normalizeEnemyKillCounts(source);
+}
+let playerKillCounts = [createPlayerKillCounts(), createPlayerKillCounts()];
+function mpPlayerIndex(killer){
+  return !mp.active ? -1 : ((killer && killer===mp.p1) ? 0 : ((killer && killer===mp.p2) ? 1 : -1));
+}
+function addPlayerGrave(playerIndex){
+  if(playerIndex < 0 || playerIndex > 1) return;
+  playerKillCounts[playerIndex].player = (playerKillCounts[playerIndex].player || 0) + 1;
+}
 function addKill(killer, enemyType){
   if(enemyType && Object.prototype.hasOwnProperty.call(enemyKillCounts, enemyType)){
-    enemyKillCounts[enemyType]++;
+    enemyKillCounts[enemyType]++; // 既存の全体累計（ソロ・互換用）
   }
   if(!mp.active){ killCount[0]++; return; }
-  const i = (killer && killer===mp.p1) ? 0 : ((killer && killer===mp.p2) ? 1 : -1);
-  if(i >= 0) killCount[i]++;
+  const i = mpPlayerIndex(killer);
+  // プレイヤーが倒した敵だけ、そのプレイヤーの欄に加算する。敵同士の撃破は個人欄に入れない。
+  if(i >= 0 && enemyType && Object.prototype.hasOwnProperty.call(playerKillCounts[i], enemyType)){
+    playerKillCounts[i][enemyType]++;
+    killCount[i]++;
+  }
 }
 const _graveIconUrls = {};
 function graveIconURL(type){
@@ -3691,6 +3724,16 @@ function clearKillsHtml(){
     .map(([type,count])=>`<div class="killCell"><img class="killGrave" src="${graveIconURL(type)}" alt="${type === "player" ? "味方" : "敵"}のお墓"><span class="killCount">× ${count}</span></div>`)
     .join("");
   return cells ? `<div class="killRow">${cells}</div>` : `<div class="killEmpty">まだ倒した敵はいません</div>`;
+}
+function mpPlayerKillsHtml(){
+  const panels = playerKillCounts.map((counts,index)=>{
+    const cells = Object.entries(counts || {})
+      .filter(([,count])=>count>0)
+      .map(([type,count])=>`<div class="killCell"><img class="killGrave" src="${graveIconURL(type)}" alt="${type === "player" ? "味方" : "敵"}のお墓"><span class="killCount">× ${count}</span></div>`)
+      .join("");
+    return `<section class="mpKillPanel"><div class="mpKillTitle">${index+1}P</div><div class="mpKillItems">${cells || '<div class="mpKillEmpty">まだ撃破なし</div>'}</div></section>`;
+  }).join("");
+  return `<div class="mpKillBoards">${panels}</div>`;
 }
 
 // ---- 画面の揺れ（自機・敵が倒されたとき） ----
@@ -5912,6 +5955,7 @@ function mpBeginGame(role, lv){
   mp.searching = false; mp.active = true; mp.role = role;
   killCount = [0,0];   // マルチの撃破数は、対戦のはじめに0へ戻す
   enemyKillCounts = createEnemyKillCounts();
+  playerKillCounts = [createPlayerKillCounts(), createPlayerKillCounts()];
   setSpinner(false); updateMultiBtn();
   // 開いている画面をすべて閉じる
   for(const el of [startScreen, stageSelectScreen, continueScreen, pauseScreen, gameOverScreen, stageClearScreen,
@@ -6031,7 +6075,7 @@ function mpRenderClear(anyDead){
     enemyFighterIcon(type).replace('COUNT_PLACEHOLDER', String(count))).join("");
   clearStageTitle.textContent = `次はステージ ${nextNum}`;
   clearStats.innerHTML = "";
-  nextStageInfo.innerHTML = `<div class="enemyIcons">${icons || "なし"}</div>` + clearKillsHtml();
+  nextStageInfo.innerHTML = `<div class="enemyIcons">${icons || "なし"}</div>` + mpPlayerKillsHtml();
   clearTapHint.textContent = "まもなく次のステージへ…";
   stageClearScreen.classList.remove("hidden");
 }
@@ -6042,7 +6086,7 @@ function mpShowClear(){ // ホスト
   const anyDead = !(mp.p1.alive && mp.p2.alive);
   mpRenderClear(anyDead);
   mp.clearTimer = MP_CLEAR_DELAY;
-  mpSend(EV.CLEAR, {d:anyDead?1:0, k:killCount.slice(), ek:{...enemyKillCounts}});
+  mpSend(EV.CLEAR, {d:anyDead?1:0, k:killCount.slice(), ek:{...enemyKillCounts}, pk:playerKillCounts.map(counts=>({...counts}))});
 }
 function mpHostClearTick(dt){
   if(mp.role!=="host") return;
@@ -6095,7 +6139,8 @@ function mpGuestLoadLevel(o){
 }
 function mpGuestClear(o){
   if(o && Array.isArray(o.k)) killCount = [Math.max(0,o.k[0]|0), Math.max(0,o.k[1]|0)];   // 撃破数はホストが数えたものを使う
-  if(o && o.ek) enemyKillCounts = normalizeEnemyKillCounts(o.ek);                     // 敵の種類別撃破数もホストと同期
+  if(o && o.ek) enemyKillCounts = normalizeEnemyKillCounts(o.ek);                     // 全体累計もホストと同期
+  if(o && Array.isArray(o.pk)) playerKillCounts = [normalizePlayerKillCounts(o.pk[0]), normalizePlayerKillCounts(o.pk[1])]; // 1P・2P別の墓記録を同期
   if(window.rwOnClear) rwOnClear(true);
   updateMultiRecord(totalStageProgress+1);
   rankingSubmit("multi", totalStageProgress);
@@ -8143,6 +8188,7 @@ function startGame(continueGame=false, selectedMode=null, startAtStage=1, noReco
     lives = 3;
     killCount = [0,0];
     enemyKillCounts = createEnemyKillCounts();
+    playerKillCounts = [createPlayerKillCounts(), createPlayerKillCounts()];
     clearContinueData();
   }
   updateMaxStage();
