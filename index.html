@@ -3737,9 +3737,15 @@ function totalEnemyDefeated(){
   const total = Object.entries(enemyKillCounts).reduce((sum,[type,count])=> type === "player" ? sum : sum + cappedClearKillCount(count), 0);
   return Math.min(MAX_CLEAR_KILL_COUNT, total);
 }
-function clearTotalCellHtml(){
+function totalPlayerEnemyDefeated(playerIndex){
+  // マルチでは、そのプレイヤーが倒した敵だけを合計する。player（味方のお墓）は除外。
+  const counts = playerKillCounts[playerIndex] || {};
+  const total = Object.entries(counts).reduce((sum,[type,count])=> type === "player" ? sum : sum + cappedClearKillCount(count), 0);
+  return Math.min(MAX_CLEAR_KILL_COUNT, total);
+}
+function clearTotalCellHtml(total=totalEnemyDefeated()){
   // 「合計」の文字を墓アイコンと同じ高さに置き、数字は他のお墓の×数字と同じ位置・書式に揃える。
-  return `<div class="killCell killTotalCell"><span class="killTotalLabel">合計</span><span class="killCount killTotalCount">× ${totalEnemyDefeated()}</span></div>`;
+  return `<div class="killCell killTotalCell"><span class="killTotalLabel">合計</span><span class="killCount killTotalCount">× ${cappedClearKillCount(total)}</span></div>`;
 }
 function clearKillsHtml(){
   const cells = Object.entries(enemyKillCounts)
@@ -3755,8 +3761,8 @@ function mpPlayerKillsHtml(){
       .filter(([,count])=>count>0)
       .map(([type,count])=>`<div class="killCell"><img class="killGrave" src="${graveIconURL(type)}" alt="${type === "player" ? "味方" : "敵"}のお墓"><span class="killCount">× ${cappedClearKillCount(count)}</span></div>`)
       .join("");
-    // マルチは2P側の並びの末尾に、1P・2P合算（味方のお墓を除外）の合計を置く。
-    const totalCell = index===1 ? clearTotalCellHtml() : "";
+    // それぞれの欄の末尾に、そのプレイヤー自身の敵撃破合計を表示する。
+    const totalCell = clearTotalCellHtml(totalPlayerEnemyDefeated(index));
     const empty = cells ? "" : '<div class="mpKillEmpty">まだ撃破なし</div>';
     return `<section class="mpKillPanel"><div class="mpKillTitle">${index+1}P</div><div class="mpKillItems">${cells}${empty}${totalCell}</div></section>`;
   }).join("");
