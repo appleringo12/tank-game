@@ -341,6 +341,20 @@
   .settingsLabel{ font-size:clamp(15px,4.2vw,19px); color:var(--paper); font-weight:700; letter-spacing:2px; }
   .settingsToggleBtn{ min-width:96px; padding:8px 0; font-size:clamp(14px,3.8vw,17px); letter-spacing:2px; }
   .settingsToggleBtn.alt{ opacity:0.7; }
+  /* ---- PWA：インストール案内 ---- */
+  #installBanner{ display:flex; align-items:center; gap:8px; width:min(86vw,390px); padding:8px 8px 8px 14px; border-radius:16px; background:#fff; border:2px solid #9fd0ea; color:var(--paper); font-size:12px; font-weight:700; line-height:1.4; text-align:left; flex-shrink:0; }
+  #installBanner .installText{ flex:1; min-width:0; }
+  #installBanner .btn{ flex:none; font-size:13px; letter-spacing:1px; padding:6px 14px; border-radius:14px; border-width:2px; border-bottom-width:4px; }
+  #installBannerClose{ flex:none; width:28px; height:28px; padding:0; border:none; background:transparent; color:var(--paper); font-size:20px; line-height:1; cursor:pointer; opacity:.6; }
+  #installHelp{ position:absolute; inset:0; z-index:72; display:flex; align-items:center; justify-content:center; background:rgba(122,92,138,.45); }
+  #installHelp .box{ background:#fff9fd; border:3px solid #e9c9e5; border-radius:18px; padding:18px 20px; width:min(88vw,380px); max-height:86vh; overflow-y:auto; color:var(--paper); text-align:left; }
+  #installHelp .msg{ font-weight:700; margin-bottom:10px; text-align:center; }
+  #installHelp ol{ margin:0 0 12px; padding-left:1.4em; font-size:14px; line-height:1.8; }
+  #installHelp .note{ font-size:12px; line-height:1.6; color:#8a6f97; margin-bottom:12px; }
+  #installHelp .row{ display:flex; justify-content:center; }
+  #installHelp .btn{ padding:10px 28px; }
+  .settingsRow.settingsRowVolume .settingsInline{ display:flex; align-items:center; justify-content:space-between; }
+  #installBtn{ align-self:flex-start; padding:8px 22px; font-size:clamp(14px,3.8vw,17px); letter-spacing:2px; }
   .settingsNumberControl{display:flex;align-items:center;gap:8px;color:var(--paper);font-size:15px;font-weight:700}
   .settingsNumberControl input{width:104px;min-height:42px;padding:7px 9px;border:2px solid #b9dcef;border-radius:10px;background:#fff;color:var(--paper);font:700 16px/1.2 'Yu Gothic',sans-serif;text-align:right}
   .settingsNumberControl input:focus{outline:2px solid #86c9ee;outline-offset:2px}
@@ -676,6 +690,12 @@
         <button class="btn modeBtn info snow" id="shareGameBtnTitle">共有</button>
         <button class="btn modeBtn info snow" id="settingsBtnTitle">設定</button>
       </div>
+      <!-- PWA：ホーム画面への追加案内（条件を満たすときだけ表示） -->
+      <div id="installBanner" class="hidden">
+        <span class="installText" id="installBannerText">ホーム画面に追加すると、アプリのように遊べます</span>
+        <button class="btn" id="installBannerBtn">追加</button>
+        <button id="installBannerClose" aria-label="閉じる">×</button>
+      </div>
     </div>
 
     <!-- 長押しで開く途中ステージ選択 -->
@@ -883,6 +903,18 @@
           </div>
           <div class="schemeDesc" id="orientDesc"></div>
         </div>
+        <div class="settingsRow settingsRowVolume" id="wakeRow">
+          <div class="settingsInline">
+            <span class="settingsLabel">画面を消さない</span>
+            <button class="btn settingsToggleBtn" id="wakeToggleBtn">ON</button>
+          </div>
+          <div class="schemeDesc">プレイ中は画面が自動で暗くならないようにします（バッテリーの消費が少し増えます）。</div>
+        </div>
+        <div class="settingsRow settingsRowVolume hidden" id="installRow">
+          <span class="settingsLabel">アプリとして使う</span>
+          <button class="btn alt" id="installBtn">インストール</button>
+          <div class="schemeDesc" id="installDesc"></div>
+        </div>
         <div class="settingsRow settingsRowVolume hidden" id="keyConfigRow">
           <span class="settingsLabel">キー・マウス設定</span>
           <div class="keyGrid" id="keyGrid"></div>
@@ -944,6 +976,11 @@
     <div class="shareHint">このコードを相手に送り、「ステージ一覧」のコード入力欄に入力してもらうと、同じステージを遊べます。（ステージ名はコードに含まれません）</div>
     <textarea id="shareCodeBox" readonly rows="3" spellcheck="false"></textarea>
     <div class="row"><button class="btn alt" id="shareCloseBtn">閉じる</button><button class="btn" id="shareCopyBtn">コピー</button></div>
+  </div></div>
+  <div id="installHelp" class="hidden"><div class="box">
+    <div class="msg">ホーム画面に追加する方法</div>
+    <div id="installHelpBody"></div>
+    <div class="row"><button class="btn" id="installHelpClose">閉じる</button></div>
   </div></div>
   <div id="uiConfirm" class="hidden"><div class="box"><div class="msg" id="uiConfirmMsg"></div><div class="row"><button class="btn alt" id="uiConfirmNo">やめる</button><button class="btn" id="uiConfirmYes">はい</button></div></div></div>
 
@@ -6434,6 +6471,60 @@ document.getElementById("mpOverTitleBtn").onclick = ()=>{ mpSend(EV.BYE, {}); mp
 
 
 let lastTime = 0;
+// ============ 画面を消さない（Screen Wake Lock） ============
+// プレイ中だけ、画面が自動で暗くならないようにする。
+// 非対応の端末や、省電力モードなどで拒否されたときは、何もせずそのまま遊べる。
+const WAKE_KEY = "fuwaWakeLockEnabledV1";
+const wakeSupported = ("wakeLock" in navigator) && typeof navigator.wakeLock.request === "function";
+let wakeEnabled = true;
+try{ wakeEnabled = localStorage.getItem(WAKE_KEY) !== "false"; }catch(e){}
+let wakeSentinel = null, wakeBusy = false, wakeWanted = false;
+function wakeShouldHold(){
+  return wakeEnabled && (state==="playing" || state==="dying" || state==="stageclear_wait" || state==="stageclear" || state==="mp_over_wait");
+}
+async function wakeAcquire(){
+  if(!wakeSupported || wakeSentinel || wakeBusy) return;
+  wakeBusy = true;
+  try{
+    const sentinel = await navigator.wakeLock.request("screen");
+    if(!wakeWanted){ sentinel.release().catch(()=>{}); }   // 待っている間に不要になっていたら、すぐ手放す
+    else{
+      wakeSentinel = sentinel;
+      sentinel.addEventListener("release", ()=>{ if(wakeSentinel===sentinel) wakeSentinel = null; });
+    }
+  }catch(e){ /* 拒否・非対応は無視 */ }
+  finally{ wakeBusy = false; }
+}
+function wakeRelease(){
+  const s = wakeSentinel; wakeSentinel = null;
+  if(s) s.release().catch(()=>{});
+}
+// 毎フレーム呼ぶが、「必要かどうか」が変わったときだけ取得・解除する
+function wakeSync(){
+  const w = wakeShouldHold();
+  if(w === wakeWanted) return;
+  wakeWanted = w;
+  if(w) wakeAcquire(); else wakeRelease();
+}
+// 画面を切り替えたり、バックグラウンドに回したりすると自動で解除されるため、戻ってきたら取り直す
+document.addEventListener("visibilitychange", ()=>{
+  if(!document.hidden && wakeWanted && !wakeSentinel) wakeAcquire();
+});
+const wakeToggleBtn = document.getElementById("wakeToggleBtn");
+const wakeRow = document.getElementById("wakeRow");
+function updateWakeToggleUI(){
+  if(wakeRow) wakeRow.classList.toggle("hidden", !wakeSupported);   // 非対応の端末では項目ごと隠す
+  wakeToggleBtn.textContent = wakeEnabled ? "ON" : "OFF";
+  wakeToggleBtn.classList.toggle("alt", !wakeEnabled);
+}
+wakeToggleBtn.addEventListener("click", ()=>{
+  wakeEnabled = !wakeEnabled;
+  try{ localStorage.setItem(WAKE_KEY, String(wakeEnabled)); }catch(e){}
+  updateWakeToggleUI();
+  wakeSync();
+});
+updateWakeToggleUI();
+
 function loop(ts){
   requestAnimationFrame(loop); // ★次のフレームを予約する（これが無いと1回描画しただけで止まり、真っ白になる）
   if(!lastTime) lastTime = ts;
@@ -6445,6 +6536,7 @@ function loop(ts){
   const dt = hitStopActive ? 0 : realDt;
   if(state==="playing") mpTagAge += dt;
   updateAmmo(); // 弾数表示
+  wakeSync(); // 画面を消さない設定の反映
 
   // ★マルチのゲストは計算をせず、ホストから届いた状態を表示するだけ。
   // ヒットストップ中は予測移動・弾の補間・エフェクト更新も止め、ホストの再開通知後に追従する。
@@ -7365,6 +7457,8 @@ function openSettings(returnScreen){
   updateOrientUI();
   updateSeVolumeUI();
   updateShakeUI();
+  updateWakeToggleUI();
+  if(window.FuwaPWA) window.FuwaPWA.refresh(); // インストール項目の表示を更新
   settingsScreen.classList.remove("hidden");
 }
 function closeSettings(){
@@ -8466,6 +8560,150 @@ requestAnimationFrame(loop);
 })();
 </script>
 <script>
+// PWA補助：①ホーム画面への追加案内 ②保存データの長期保存の要求
+(function(){
+  const $ = id => document.getElementById(id);
+  const DISMISS_KEY = "fuwaInstallDismissedAtV1";   // 案内を閉じた日時
+  const DISMISS_DAYS = 30;                           // 閉じたあと、この日数は案内を出さない
+  const PERSIST_KEY = "fuwaPersistTriesV1";          // 長期保存を要求した回数
+  const PERSIST_MAX_TRIES = 3;
+  const ua = navigator.userAgent || "";
+  const isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+  const isAndroid = /Android/i.test(ua);
+  const inAppBrowser = /Line\/|FBAN|FBAV|Instagram|Twitter|MicroMessenger|KAKAOTALK/i.test(ua);
+  let deferredPrompt = null;   // Android/PCのChromeで「インストール」を出すためのイベント
+  let installed = false;
+
+  function isStandalone(){
+    try{
+      if(window.navigator.standalone === true) return true;   // iPhone
+      if(window.matchMedia("(display-mode: standalone)").matches) return true;
+      if(window.matchMedia("(display-mode: minimal-ui)").matches) return true;
+      // ゲームの「全画面」ボタンで全画面になっているだけの場合は、アプリ起動とは見なさない
+      if(window.matchMedia("(display-mode: fullscreen)").matches && !document.fullscreenElement && !document.webkitFullscreenElement) return true;
+    }catch(e){}
+    return false;
+  }
+  function dismissedRecently(){
+    try{
+      const t = Number(localStorage.getItem(DISMISS_KEY)) || 0;
+      return t > 0 && (Date.now() - t) < DISMISS_DAYS * 86400000;
+    }catch(e){ return false; }
+  }
+  // 案内を出せる状況か（すでにアプリとして開いている場合は出さない）
+  function canOfferInstall(){
+    if(installed || isStandalone()) return false;
+    return !!deferredPrompt || isIOS;
+  }
+
+  function refresh(){
+    const banner = $("installBanner"), row = $("installRow");
+    if(!banner || !row) return;
+    const offer = canOfferInstall();
+    // --- タイトル画面の案内 ---
+    banner.classList.toggle("hidden", !(offer && !dismissedRecently()));
+    const text = $("installBannerText"), btn = $("installBannerBtn");
+    if(deferredPrompt){ text.textContent = "インストールすると、アプリのように遊べます"; btn.textContent = "インストール"; }
+    else if(isIOS && inAppBrowser){ text.textContent = "Safariで開くと、ホーム画面に追加できます"; btn.textContent = "方法"; }
+    else{ text.textContent = "ホーム画面に追加すると、アプリのように遊べます"; btn.textContent = "追加方法"; }
+    // --- 設定画面の項目（いつでも見られる）---
+    const showRow = offer || (isAndroid && !installed && !isStandalone());
+    row.classList.toggle("hidden", !showRow);
+    $("installBtn").textContent = deferredPrompt ? "インストール" : "追加方法を見る";
+    $("installDesc").textContent = deferredPrompt
+      ? "ホーム画面から、アプリのように全画面で遊べます。"
+      : "ホーム画面に追加すると、アプリのように全画面で遊べます。";
+  }
+
+  function openHelp(){
+    let html;
+    if(isIOS){
+      html = (inAppBrowser
+        ? '<div class="note">LINEやX、Instagramなどのアプリ内ブラウザでは、ホーム画面に追加できません。先にメニューから「Safariで開く」を選んでください。</div>'
+        : '')
+        + '<ol>'
+        + '<li>画面の下（iPadは上）にある「共有」ボタン（四角から上向きの矢印）をタップ</li>'
+        + '<li>メニューを下にスクロールして「ホーム画面に追加」をタップ</li>'
+        + '<li>右上の「追加」をタップ</li>'
+        + '</ol>'
+        + '<div class="note">追加したあとは、ホーム画面のアイコンから開いてください。ブラウザで遊んでいたセーブデータは、ホーム画面のアプリには引き継がれないことがあります。</div>';
+    }else{
+      html = '<ol>'
+        + '<li>ブラウザのメニュー（︙）を開く</li>'
+        + '<li>「ホーム画面に追加」または「アプリをインストール」をタップ</li>'
+        + '</ol>'
+        + '<div class="note">お使いのブラウザによって、表示される名前が少し違います。</div>';
+    }
+    $("installHelpBody").innerHTML = html;
+    $("installHelp").classList.remove("hidden");
+  }
+
+  async function doInstall(){
+    if(deferredPrompt){
+      const p = deferredPrompt;
+      deferredPrompt = null;            // このイベントは1回しか使えない
+      try{
+        p.prompt();
+        const choice = await p.userChoice;
+        if(choice && choice.outcome === "accepted") installed = true;
+      }catch(e){}
+      refresh();
+      return;
+    }
+    openHelp();
+  }
+
+  window.addEventListener("beforeinstallprompt", e=>{
+    e.preventDefault();                 // ブラウザ標準の案内は出さず、自前のボタンで出す
+    deferredPrompt = e;
+    refresh();
+  });
+  window.addEventListener("appinstalled", ()=>{
+    installed = true; deferredPrompt = null; refresh();
+  });
+  try{
+    const mq = window.matchMedia("(display-mode: standalone)");
+    const onChange = ()=>refresh();
+    if(mq.addEventListener) mq.addEventListener("change", onChange);
+  }catch(e){}
+
+  $("installBannerBtn").addEventListener("click", doInstall);
+  $("installBtn").addEventListener("click", doInstall);
+  $("installBannerClose").addEventListener("click", ()=>{
+    try{ localStorage.setItem(DISMISS_KEY, String(Date.now())); }catch(e){}
+    refresh();
+  });
+  $("installHelpClose").addEventListener("click", ()=>$("installHelp").classList.add("hidden"));
+  $("installHelp").addEventListener("click", e=>{ if(e.target === $("installHelp")) $("installHelp").classList.add("hidden"); });
+  window.FuwaPWA = { refresh };
+  refresh();
+
+  // ---- 保存データの長期保存を要求する ----
+  // ブラウザが空き容量の不足などで、localStorage等のデータを勝手に消さないようにお願いする。
+  // 許可されるかどうかはブラウザ次第（Chromeは自動判断、Firefoxは確認が出ることがある）。
+  // 最初に画面を触ったときに要求し、許可されなかった場合も数回までしか再要求しない。
+  function requestPersist(){
+    try{
+      if(!navigator.storage || typeof navigator.storage.persist !== "function") return;
+      let tries = 0;
+      try{ tries = Number(localStorage.getItem(PERSIST_KEY)) || 0; }catch(e){}
+      if(tries >= PERSIST_MAX_TRIES) return;
+      navigator.storage.persisted().then(already=>{
+        if(already) { try{ localStorage.setItem(PERSIST_KEY, String(PERSIST_MAX_TRIES)); }catch(e){} return; }
+        try{ localStorage.setItem(PERSIST_KEY, String(tries + 1)); }catch(e){}
+        return navigator.storage.persist();
+      }).catch(()=>{});
+    }catch(e){}
+  }
+  function onFirstGesture(){
+    window.removeEventListener("pointerdown", onFirstGesture, true);
+    window.removeEventListener("keydown", onFirstGesture, true);
+    setTimeout(requestPersist, 1500);
+  }
+  window.addEventListener("pointerdown", onFirstGesture, true);
+  window.addEventListener("keydown", onFirstGesture, true);
+})();
+
 // PWA: Service Workerを登録し、起動時に更新確認を行う。
 // HTMLだけ更新しても古いService Workerが古い画面を返し続けないようにする。
 if ("serviceWorker" in navigator) {
