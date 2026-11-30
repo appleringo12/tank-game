@@ -5932,8 +5932,11 @@ function mpOnEvent(code, data){
     case EV.FIRE:
       if(mp.active && mp.role==="host" && mp.p2 && mp.p2.alive){
         mp.lastRecv = performance.now();
-        if(Number.isFinite(+o[0])) mp.p2.turretAngle = +o[0];
-        if(countBullets(mp.p2) < mp.p2.maxBullets) mp.p2.fireBuffered = true;
+        // ★発射通知の向きを、操作の最新の向き(mp.rin.ta)にも反映する。
+        //   反映しないと、次の更新で古い向き（開始直後は真上）に上書きされ、その向きに弾が出てしまう。
+        if(Number.isFinite(+o[0])){ mp.p2.turretAngle = +o[0]; mp.rin.ta = +o[0]; }
+        // ★開始直後の射撃禁止中は、先行入力も溜めない（1Pと同じ扱い）
+        if((mp.p2.fireLock||0) <= 0 && countBullets(mp.p2) < mp.p2.maxBullets) mp.p2.fireBuffered = true;
       }
       break;
     case EV.MISSILE:
@@ -6111,6 +6114,7 @@ function updateRemotePlayer(dt){
   }
   if(Number.isFinite(r.ta)) p.turretAngle = r.ta;
   if(p.invuln>0){ p.invuln -= dt; p.blink += dt; }
+  if(p.fireLock>0) p.fireBuffered = false; // 射撃禁止中に溜まった先行入力は捨てる（解除の瞬間に勝手に撃たない）
   p.fireCooldown = Math.max(0, (p.fireCooldown ?? 0) - dt);
   if(p.fireBuffered && p.fireLock<=0 && p.fireCooldown<=0 && countBullets(p) < p.maxBullets){
     spawnBullet(p);
@@ -8042,6 +8046,7 @@ function updateRankingParticipationButton(){
   const b=document.getElementById("rankingParticipationBtn");if(!b)return;
   b.textContent=rankingParticipating?"ランキングに参加しない":"ランキングに参加する";
 }
+let rankingShowCount = 3; // ★表示する順位数（通常は3位まで。「再読み込み」の長押しで10位まで）
 function renderRanking(data){
   const status=document.getElementById("rankingStatus"),list=document.getElementById("rankingList");
   if(!data || !Array.isArray(data.entries)){status.textContent="ランキングを取得できませんでした。通信状態を確認してください。";list.innerHTML="";return;}
@@ -8060,7 +8065,7 @@ function renderRanking(data){
   try{const c=localStorage.getItem("mofuRankingBestColor_"+mode);if(validRankingColor(c))localColor=c.toLowerCase();}catch(e){}
   const sameAsLocal=e=>!!e&&localN>0&&Number(e.cleared)===localN&&String(e.color||"#ffffff").toLowerCase()===localColor;
   const isMine=e=>flagged(e)||(!hasServerMark&&sameAsLocal(e));
-  const top=entries.slice(0,3);
+  const top=entries.slice(0,rankingShowCount);
   const makeRow=(entry,mine)=>{
     const p=getPlayerColorData(validRankingColor(entry.color)?entry.color:"#ffffff");
     const score=formatClearedStage(entry.cleared);
@@ -8070,7 +8075,7 @@ function renderRanking(data){
   let html=top.map(e=>makeRow(e,isMine(e))).join("");
   // 上位3人に自分がいなければ、4番目に「あなた」を表示
   if(rankingParticipating && !top.some(isMine)){
-    let mine=entries.slice(3).find(isMine)||data.me||data.mine||data.self||data.you||data.myEntry||null;
+    let mine=entries.slice(top.length).find(isMine)||data.me||data.mine||data.self||data.you||data.myEntry||null;
     if(mine && typeof mine==="object" && Number(mine.cleared)>0){
       html+=makeRow(mine,true);
     }else if(top.length>=3 && localN>0){
@@ -8090,7 +8095,7 @@ async function loadRanking(mode=rankingCurrentMode,period=rankingCurrentPeriod){
   await rankingSyncLocalRecords();
   let stage="通信", data=null;
   try{
-    const url=RANKING_API_BASE+"/api/ranking?mode="+encodeURIComponent(mode)+"&period="+encodeURIComponent(period)+"&player="+encodeURIComponent(rankingPlayerId);
+    const url=RANKING_API_BASE+"/api/ranking?mode="+encodeURIComponent(mode)+"&period="+encodeURIComponent(period)+"&player="+encodeURIComponent(rankingPlayerId)+"&limit=10";
     const r=await fetch(url);
     if(!r.ok)throw new Error("HTTP "+r.status);
     stage="データ読み取り";
@@ -8106,6 +8111,7 @@ async function loadRanking(mode=rankingCurrentMode,period=rankingCurrentPeriod){
 document.getElementById("rankingBtnTitle").addEventListener("click",()=>{
   startScreen.classList.add("hidden");
   document.getElementById("rankingScreen").classList.remove("hidden");
+  rankingShowCount=3;
   loadRanking("normal","monthly");
 });
 document.getElementById("rankingTabs").addEventListener("click",e=>{
@@ -8114,7 +8120,23 @@ document.getElementById("rankingTabs").addEventListener("click",e=>{
 document.getElementById("rankingPeriodTabs").addEventListener("click",e=>{
   const b=e.target.closest("[data-rank-period]");if(b)loadRanking(rankingCurrentMode,b.dataset.rankPeriod);
 });
-document.getElementById("rankingRefreshBtn").addEventListener("click",()=>loadRanking(rankingCurrentMode,rankingCurrentPeriod));
+// ★「再読み込み」：タップ＝そのまま再読み込み／長押し(0.6秒)＝10位まで表示して再読み込み
+(()=>{
+  const btn=document.getElementById("rankingRefreshBtn");
+  let timer=null, longDone=false;
+  const cancel=()=>{ if(timer){clearTimeout(timer);timer=null;} };
+  btn.style.webkitUserSelect="none"; btn.style.userSelect="none"; btn.style.webkitTouchCallout="none";
+  btn.addEventListener("pointerdown",()=>{
+    longDone=false; cancel();
+    timer=setTimeout(()=>{ timer=null; longDone=true; rankingShowCount=10; loadRanking(rankingCurrentMode,rankingCurrentPeriod); },600);
+  });
+  ["pointerup","pointerleave","pointercancel"].forEach(ev=>btn.addEventListener(ev,cancel));
+  btn.addEventListener("contextmenu",e=>e.preventDefault());
+  btn.addEventListener("click",()=>{
+    if(longDone){ longDone=false; return; } // 長押しの指を離したときのクリックは無視
+    loadRanking(rankingCurrentMode,rankingCurrentPeriod);
+  });
+})();
 document.getElementById("rankingParticipationBtn").addEventListener("click",async()=>{
   const button=document.getElementById("rankingParticipationBtn");
   if(!rankingApiReady()||!rankingPlayerId)return;
@@ -8131,6 +8153,7 @@ document.getElementById("rankingParticipationBtn").addEventListener("click",asyn
   finally{button.disabled=false;updateRankingParticipationButton();}
 });
 document.getElementById("rankingCloseBtn").addEventListener("click",()=>{
+  rankingShowCount=3;
   document.getElementById("rankingScreen").classList.add("hidden");startScreen.classList.remove("hidden");
 });
 // ローカルに保存済みの最高記録を、総合ランキングへ同期する（色履歴が無い場合は白）。
