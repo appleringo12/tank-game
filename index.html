@@ -1056,7 +1056,26 @@ function normalizePlayerColorId(id){
   return /^#[0-9a-fA-F]{6}$/.test(id) ? id.toLowerCase() : "white";
 }
 let playerColor = "white";
-try{ playerColor = normalizePlayerColorId(localStorage.getItem(PLAYER_COLOR_KEY)||"white"); }catch(e){}
+// ★初めて遊ぶ人（保存データがまったく無い人）は、アザラシの色をランダムなパステルカラーにして保存する。
+//   すでに遊んだことのある人（何かしらの保存データがある人）の色は変えない。色の円環と同じパステル範囲から選ぶ。
+function randomSealColorHex(){
+  const h=Math.random()*360, s=0.45+Math.random()*0.5, l=1-0.25*Math.pow(s,0.72);
+  const c=(1-Math.abs(2*l-1))*s, x=c*(1-Math.abs((h/60)%2-1)), m=l-c/2;
+  let r=0,g=0,b=0;
+  if(h<60){r=c;g=x;}else if(h<120){r=x;g=c;}else if(h<180){g=c;b=x;}else if(h<240){g=x;b=c;}else if(h<300){r=x;b=c;}else{r=c;b=x;}
+  return "#"+[r,g,b].map(v=>Math.round((v+m)*255).toString(16).padStart(2,"0")).join("");
+}
+try{
+  const _known=["mofuPlayerColorV1","mofuPlayerSkinV1","mofuPenguinColorV1","mofuBulletColorV1","mofuRankingPlayerIdV1","mofuDesignPresetsV1","tankBodyTypeV1","tankBattleSettingsV1","tankBattleContinueSaveV1","tankRewardsV1","tankMultiMaxProgressV1"];
+  const _firstTime=_known.every(k=>localStorage.getItem(k)===null);
+  if(_firstTime){
+    playerColor=randomSealColorHex();
+    localStorage.setItem(PLAYER_COLOR_KEY,playerColor);
+    localStorage.setItem("mofuPlayerSkinV1","seal");   // 見た目はアザラシ
+  }else{
+    playerColor = normalizePlayerColorId(localStorage.getItem(PLAYER_COLOR_KEY)||"white");
+  }
+}catch(e){}
 // 自機の見た目（スキン）："seal"（アザラシ）／"penguin"（ペンギン）。敵は常にアザラシ。
 // ペンギンは背中と腕の色だけ変えられる（目・くちばし・足は固定）。アザラシの色(playerColor)とは別に保存する。
 const PLAYER_SKIN_KEY = "mofuPlayerSkinV1", PENGUIN_COLOR_KEY = "mofuPenguinColorV1", PENGUIN_DEFAULT_COLOR = "#b4c6ee";
