@@ -6863,9 +6863,9 @@ function render(){
 
     // 着弾地点の予告輪。時間とともに小円→大円へ。
     const rr=3 + p*15;
-    ctx.globalAlpha=0.18 + p*0.22; ctx.fillStyle="#d4f0fc";
+    ctx.globalAlpha=0.18 + p*0.22; ctx.fillStyle="#c8b4ff"; // ★高速弾と同じ紫
     ctx.beginPath(); ctx.arc(m.targetX,m.targetY,rr*0.45,0,7); ctx.fill();
-    ctx.globalAlpha=0.65; ctx.strokeStyle="#72bde4"; ctx.lineWidth=2;
+    ctx.globalAlpha=0.65; ctx.strokeStyle="#9270dc"; ctx.lineWidth=2;
     ctx.beginPath(); ctx.arc(m.targetX,m.targetY,rr,0,7); ctx.stroke();
     ctx.globalAlpha=1;
   }
