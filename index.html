@@ -658,6 +658,7 @@
     #titleUtilityGrid .modeBtn{height:44px;min-height:44px;font-size:clamp(11px,3.2vw,14px);border-radius:12px;padding-left:1px;padding-right:1px;}
   }
 </style>
+<style>.btnIco{width:1.15em;height:1.15em;vertical-align:-.2em;margin-right:.3em;flex:none}</style>
 </head>
 <body>
 <div id="app" class="menu-state">
@@ -687,12 +688,13 @@
       <button class="btn modeBtn alt snow" id="stageLibraryOpenBtn">ステージ一覧</button>
       <button class="btn modeBtn alt snow" id="stageCreateOpenBtn">ステージ作成</button>
       <div id="titleUtilityGrid">
-        <button class="btn modeBtn info snow" id="rankingBtnTitle">ランキング</button>
-        <button class="btn modeBtn info snow" id="designBtnTitle">デザイン</button>
+        <button class="btn modeBtn info snow" id="rankingBtnTitle"><svg class="btnIco" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" fill-opacity=".22" d="M5 23 4 10l7 6 5-9 5 9 7-6-1 13z"/><path d="M5 27h22"/><circle cx="4" cy="10" r="1.5" fill="currentColor"/><circle cx="16" cy="7" r="1.5" fill="currentColor"/><circle cx="28" cy="10" r="1.5" fill="currentColor"/></svg>ランキング</button>
+        <button class="btn modeBtn info snow" id="designBtnTitle"><svg class="btnIco" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle fill="currentColor" fill-opacity=".22" cx="16" cy="17" r="11"/><circle cx="11.5" cy="15" r="1.7" fill="currentColor" stroke="none"/><circle cx="20.5" cy="15" r="1.7" fill="currentColor" stroke="none"/><ellipse cx="16" cy="19.5" rx="2.5" ry="1.8" fill="currentColor" stroke="none"/><path d="M3 19h4M3 22l4-1M29 19h-4M29 22l-4-1"/></svg>デザイン</button>
         <button class="btn modeBtn info snow" id="rewardBtnTitle">報酬<span class="redDot hidden" id="rewardDot"></span></button>
         <button class="btn modeBtn info snow" id="howToPlayBtn">ゲーム説明</button>
-        <button class="btn modeBtn info snow" id="shareGameBtnTitle">共有</button>
-        <button class="btn modeBtn info snow" id="settingsBtnTitle">設定</button>
+        <button class="btn modeBtn info snow" id="shareGameBtnTitle"><svg class="btnIco" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 4v16M11 9l5-5 5 5"/><path fill="currentColor" fill-opacity=".22" d="M10 14H7v13h18V14h-3"/></svg>共有</button>
+        <button class="btn modeBtn info snow" id="settingsBtnTitle"><svg class="btnIco" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g fill="currentColor" fill-opacity=".22"><rect x="13.5" y="2.5" width="5" height="27" rx="1.5"/><rect x="13.5" y="2.5" width="5" height="27" rx="1.5" transform="rotate(60 16 16)"/><rect x="13.5" y="2.5" width="5" height="27" rx="1.5" transform="rotate(120 16 16)"/></g><circle fill="currentColor" fill-opacity=".22" cx="16" cy="16" r="8.5"/><circle cx="16" cy="16" r="3.5"/></svg>設定</button>
+        <button class="btn modeBtn info snow" id="langBtnTitle" type="button" style="grid-column:1/-1"><svg class="btnIco" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle fill="currentColor" fill-opacity=".22" cx="16" cy="16" r="12"/><ellipse cx="16" cy="16" rx="5" ry="12"/><path d="M4 16h24M6 9.5h20M6 22.5h20"/></svg><span id="langBtnLabel">言語: 日本語</span></button>
       </div>
       <!-- PWA：ホーム画面への追加案内（条件を満たすときだけ表示） -->
       <div id="installBanner" class="hidden">
@@ -844,11 +846,11 @@
       </div>
       <div id="rankingStatus">ランキングを読み込んでいます…</div>
       <div id="rankingList"></div>
+      <button class="btn alt" id="rankingRefreshBtn">再読み込み</button>
       <div id="rankingParticipationChoices" aria-label="ランキング参加設定">
         <button class="rankParticipationChoice" id="rankingJoinBtn" data-participating="true" aria-pressed="false">参加する</button>
         <button class="rankParticipationChoice" id="rankingLeaveBtn" data-participating="false" aria-pressed="false">参加しない</button>
       </div>
-      <button class="btn alt" id="rankingRefreshBtn">再読み込み</button>
       <button class="btn alt" id="rankingCloseBtn">閉じる</button>
     </div>
 
@@ -2776,26 +2778,61 @@ function drawAnimalImageOne(g,img,x,y,r,ang,scale=1,color="#ffffff"){
   g.drawImage(drawImg, -w/2, -h/2, w, h);
   g.restore();
 }
-function drawRabbitFighter(g,x,y,r,bodyAng,turretAng,plateCol){
-  const color=plateCol&&plateCol.color?plateCol.color:"#ffffff";
-  // 大人のウサギ。色を変えても元画像の毛並みと陰影を維持
-  drawAnimalImageOne(g,RABBIT_IMAGE,x,y,r,bodyAng,1.48,color);
-  // 背中の子供は同系色を少しだけ白くして親子を見分けやすくする
-  drawAnimalImageOne(g,RABBIT_IMAGE,
-    x-Math.cos(bodyAng)*r*.25, y-Math.sin(bodyAng)*r*.25,
-    r,turretAng,1.08,mixAnimalHexWithWhite(color,.22));
+// ウサギ／フクロウ：ペンギンと同じく、少ない図形だけのシンプルな絵（色ごとにスプライトをキャッシュ）
+const ANIMAL_CACHE = {};
+function animalSprite(kind,col,lw){
+  const key=kind+"|"+col+"|"+lw;
+  if(ANIMAL_CACHE[key]) return ANIMAL_CACHE[key];
+  const cv=document.createElement("canvas");
+  cv.width=Math.ceil(PENGUIN_W*PENGUIN_SC); cv.height=Math.ceil(PENGUIN_H*PENGUIN_SC);
+  const c=cv.getContext("2d");
+  c.scale(PENGUIN_SC,PENGUIN_SC); c.translate(PENGUIN_X0,PENGUIN_Y0);
+  const OUT=penguinMix(col,[0,0,0],0.36), WHITE="#fbfbf9";
+  c.lineJoin="round"; c.lineCap="round"; c.lineWidth=lw; c.strokeStyle=OUT;
+  const ell=(x,y,rx,ry,rot,fill)=>{ c.beginPath(); c.ellipse(x,y,rx,ry,rot||0,0,Math.PI*2); c.fillStyle=fill; c.fill(); c.stroke(); };
+  if(kind==="rabbit"){
+    // 耳（頭の後ろ）
+    for(const s of [1,-1]){
+      c.save(); c.translate(s*78,-255); c.rotate(s*0.2);
+      ell(0,0,50,122,0,col);
+      c.beginPath(); c.ellipse(0,12,22,80,0,0,Math.PI*2); c.fillStyle="#f6cfd8"; c.fill();
+      c.restore();
+    }
+    ell(0,80,185,215,0,col);          // 体
+    ell(0,-105,125,115,0,col);        // 頭
+    ell(0,288,52,52,0,WHITE);         // しっぽ
+  }else{
+    const WING=penguinMix(col,[0,0,0],0.1);
+    ell(0,305,58,50,0,WING);          // 尾羽
+    // 耳（羽角）
+    for(const s of [1,-1]){
+      c.beginPath(); c.moveTo(s*55,-225); c.lineTo(s*122,-345); c.lineTo(s*138,-205); c.closePath();
+      c.fillStyle=col; c.fill(); c.stroke();
+    }
+    ell(0,60,190,250,0,col);          // 体
+    for(const s of [1,-1]) ell(s*104,95,84,195,s*0.1,WING); // 翼
+    ell(0,-140,152,118,0,col);        // 頭
+  }
+  return (ANIMAL_CACHE[key]=cv);
+}
+function drawAnimalVecOne(g,kind,col,x,y,r,ang,k,lw){
+  const spr=animalSprite(kind,col,lw); if(!spr) return;
+  const m=(r*2.0/PENGUIN_LEN)*k/PENGUIN_SC;
+  g.save(); g.translate(x,y); g.rotate(ang+Math.PI/2);
+  g.imageSmoothingEnabled=true; g.imageSmoothingQuality="high";
+  g.drawImage(spr, -PENGUIN_X0*PENGUIN_SC*m, -PENGUIN_Y0*PENGUIN_SC*m, spr.width*m, spr.height*m);
+  g.restore();
+}
+function drawAnimalVecFighter(kind,g,x,y,r,bodyAng,turretAng,plateCol){
+  const raw=plateCol&&plateCol.color;
+  const col=(typeof raw==="string" && /^#[0-9a-fA-F]{6}$/.test(raw))?raw.toLowerCase():"#ffffff";
+  drawAnimalVecOne(g,kind,col,x,y,r,bodyAng,1.15,20);                              // 大人（車体）
+  drawAnimalVecOne(g,kind,mixAnimalHexWithWhite(col,.22),                          // 子ども（背中・照準の向き）
+    x-Math.cos(bodyAng)*r*.25, y-Math.sin(bodyAng)*r*.25, r, turretAng, 0.72, 30);
   return true;
 }
-function drawOwlFighter(g,x,y,r,bodyAng,turretAng,plateCol){
-  const color=plateCol&&plateCol.color?plateCol.color:"#ffffff";
-  // 大人のフクロウ。色を変えても羽毛の立体感を維持
-  drawAnimalImageOne(g,OWL_IMAGE,x,y,r,bodyAng,1.48,color);
-  // 背中の子供も同じ色系統で着色
-  drawAnimalImageOne(g,OWL_IMAGE,
-    x-Math.cos(bodyAng)*r*.25, y-Math.sin(bodyAng)*r*.25,
-    r,turretAng,1.08,mixAnimalHexWithWhite(color,.22));
-  return true;
-}
+function drawRabbitFighter(g,x,y,r,bodyAng,turretAng,plateCol){ return drawAnimalVecFighter("rabbit",g,x,y,r,bodyAng,turretAng,plateCol); }
+function drawOwlFighter(g,x,y,r,bodyAng,turretAng,plateCol){ return drawAnimalVecFighter("owl",g,x,y,r,bodyAng,turretAng,plateCol); }
 
 // 自機の見た目（skin）に合わせて描き分ける。敵は skin を持たないので常にアザラシ。
 function drawFighterSkin(g,x,y,r,bodyAng,turretAng,plateCol,skin){
@@ -8722,7 +8759,7 @@ window.rwSetRemote=(t,a,b)=>{ if(!t) return; t.fxA=fromIdx(a,"aura"); t.fxT=from
 window.rwPcExtra=t=>(t===player)?[rwIdx("aura"),rwIdx("trail")]:[Math.max(0,IDS.indexOf(t.fxA||"")),Math.max(0,IDS.indexOf(t.fxT||""))];
 
 // ---- デザイン画面のプレビュー ----
-let pvOn=false,pvLast=0; const pvOwner={x:0,y:0,angle:0};
+let pvOn=false,pvLast=0; const pvOwner={x:0,y:0,angle:-Math.PI/2}; // ★プレビューの自機は上向きなので、軌跡系エフェクトは真下（左向きから反時計回りに90度）に出す
 function pvTick(){
   if(designScreen.classList.contains("hidden")){ pvOn=false; return; }
   requestAnimationFrame(pvTick);
@@ -8902,6 +8939,100 @@ if ("serviceWorker" in navigator) {
   });
 }
 
+</script>
+<script>
+// ================================================================
+// 言語切り替え（日本語 / English）。デフォルトは日本語。画面の文字を辞書で置き換える方式。
+// 辞書にない文字は日本語のまま表示される。
+// ================================================================
+(function(){
+  const KEY="mofuLangV1";
+  let lang="ja"; try{ if(localStorage.getItem(KEY)==="en") lang="en"; }catch(e){}
+  const D={
+"全画面にする":"Fullscreen","ふわふわバトル":"Fuwafuwa Battle","通常モード":"Normal Mode","爽快モード":"Rush Mode","マルチプレイ":"Multiplayer",
+"ステージ一覧":"Stage List","ステージ作成":"Stage Maker","ランキング":"Ranking","デザイン":"Design","報酬":"Rewards","ゲーム説明":"How to Play","共有":"Share","設定":"Settings",
+"ホーム画面に追加すると、アプリのように遊べます":"Add to your home screen to play like an app","追加":"Add",
+"開始ステージを選択":"Choose a starting stage","5ステージごとに選べます（1周目のみ）":"Pick every 5 stages (first lap only)","戻る":"Back",
+"続きから再開":"Continue","前回のステージクリア時のデータがあります。":"Your progress from the last cleared stage was found.","この状態から再開":"Continue from here","タイトル画面に戻る":"Back to title",
+"画面をタップすると次のステージへ":"Tap the screen for the next stage","一時停止":"Paused","再開する":"Resume","ステージ一覧に戻る":"Back to stage list","タイトルに戻る":"Back to title",
+"モード:":"Mode:","クリアステージ:":"Cleared stage:","最大クリアステージ:":"Best cleared stage:","同じモードでもう一度":"Retry same mode",
+"友だちにこのゲームを教えよう！":"Tell your friends about this game!","メッセージをコピー":"Copy message","アプリを選んで共有":"Share via app","閉じる":"Close",
+"■ 通常操作":"■ Normal controls","左側ドラッグ＝":"Drag left side = ","移動":"move","右側ドラッグ＝":"Drag right side = ","照準":"aim","そのままタップ=":"Tap = ","射撃":"shoot",
+"右側を長押し＝":"Hold right side = ","ミサイル発射":"fire missile","右側をダブルタップしてから長押し＝":"Double-tap then hold right side = ","短距離ミサイル発射":"fire short-range missile",
+"■ 簡単操作":"■ Easy controls","タップした方向へ":"Tap to shoot toward that direction","長押しした方向へ":"Hold to fire a missile toward that direction",
+"■ 通常モードと爽快モードの違い":"■ Normal vs. Rush Mode","1. 爽快モードは自機の移動速度２倍":"1. In Rush Mode your ship moves 2x faster","2. 爽快モードは自機の弾速２倍":"2. In Rush Mode your bullets are 2x faster",
+"■ Androidでホーム画面に追加する方法":"■ Add to home screen on Android","1. Chromeでこのゲームのページを開く":"1. Open this game's page in Chrome","2. 右上の「⋮」（メニュー）をタップ":"2. Tap the \"⋮\" (menu) at the top right",
+"3. 「アプリをインストール」または「ホーム画面に追加」をタップ":"3. Tap \"Install app\" or \"Add to Home screen\"","4. 確認画面で「インストール」または「追加」をタップ":"4. Tap \"Install\" or \"Add\" on the confirmation screen",
+"■ iPhoneでホーム画面に追加する方法":"■ Add to home screen on iPhone","1. Safariでこのゲームのページを開く":"1. Open this game's page in Safari","2. 画面下（または上）の共有アイコン［□から↑が出ているマーク］をタップ":"2. Tap the Share icon (a box with an arrow) at the bottom or top of the screen",
+"3. メニューを下にスクロールし「ホーム画面に追加」をタップ":"3. Scroll down the menu and tap \"Add to Home Screen\"","4. 右上の「追加」をタップ(このときWebアプリとして開くのチェックはしたまま)":"4. Tap \"Add\" at the top right (keep \"Open as Web App\" checked)",
+"■ ホーム画面に追加するとどうなる？":"■ What happens when I add it?","・電波が届かない場所でもオフラインで遊べるようになります":"・You can play offline, even without a signal",
+"プレビュー":"Preview","通常":"Normal","爽快":"Rush","マルチ":"Multi","今月":"This month","総合":"All-time","ランキングを読み込んでいます…":"Loading ranking…","参加する":"Join","参加しない":"Don't join","再読み込み":"Reload",
+"効果音":"Sound effects","画面の揺れ":"Screen shake","操作方法":"Controls","通常操作":"Normal","簡単操作":"Easy","片手操作":"One-hand","画面の向き":"Screen orientation","回転する":"Auto-rotate","縦固定":"Portrait","横固定":"Landscape",
+"画面を消さない":"Keep screen on","プレイ中は画面が自動で暗くならないようにします（バッテリーの消費が少し増えます）。":"Keeps the screen from dimming while you play (uses a bit more battery).","アプリとして使う":"Use as an app","インストール":"Install",
+"キー・マウス設定":"Key / mouse settings","初期設定に戻す":"Reset to default","名前":"Name","ひび割れ氷":"Cracked ice","氷":"Ice","穴":"Hole","雪":"Snow","自機スポーン":"Player spawn",
+"黄色敵":"Yellow enemy","茶色敵":"Brown enemy","緑敵":"Green enemy","赤敵":"Red enemy","紫敵":"Purple enemy","水色敵":"Cyan enemy","灰色敵":"Gray enemy","消しゴム":"Eraser","一つ戻る":"Undo","全消去":"Clear all","保存する":"Save",
+"通常ステージ":"Normal stages","オリジナルステージを見る":"View custom stages","ステージを読み込む":"Load stage","マッチング中...":"Matching...","共有コード":"Share code",
+"このコードを相手に送り、「ステージ一覧」のコード入力欄に入力してもらうと、同じステージを遊べます。（ステージ名はコードに含まれません）":"Send this code to a friend and have them enter it in the code box in \"Stage List\" to play the same stage. (The stage name is not included in the code.)",
+"コピー":"Copy","ホーム画面に追加する方法":"How to add to home screen","やめる":"Cancel","はい":"Yes","ドラッグ＝照準":"Drag = aim","ドラッグ中にタップ＝発射":"Tap while dragging = shoot","長押し＝ミサイル発射":"Hold = fire missile",
+"オリジナルステージ CLEAR!":"Custom stage CLEAR!","残り弾数":"Bullets left","共有コードを入力":"Enter share code","マッチング中":"Matching","ランキング参加設定":"Ranking participation"
+  };
+  const RULES=[
+    [/^ステージ (\d+) CLEAR!$/,"Stage $1 CLEAR!"],[/^ステージ (\d+)$/,"Stage $1"],[/^次はステージ (\d+)$/,"Next: Stage $1"],
+    [/^(\d+)周目 ステージ (\d+)$/,"Lap $1 Stage $2"],[/^最高クリアステージ (\d+)$/,"Best cleared stage $1"],[/^最高クリアステージ (\d+)周目 (\d+)$/,"Best cleared stage Lap $1 – $2"]
+  ];
+  function tr(raw){
+    const m=raw.match(/^(\s*)([\s\S]*?)(\s*)$/); const k=m[2].replace(/\s+/g," "); if(!k) return null;
+    let e=Object.prototype.hasOwnProperty.call(D,k)?D[k]:null;
+    if(e===null) for(const r of RULES) if(r[0].test(k)){ e=k.replace(r[0],r[1]); break; }
+    return e===null?null:m[1]+e+m[3];
+  }
+  const tracked=new Map(); // テキストノード → {ja,en}
+  const ATTRS=["aria-label","title","placeholder"], attrOrig=new Map(); // 要素 → {属性:{ja,en}}
+  function doText(n){
+    const v=n.nodeValue, t=tracked.get(n);
+    if(t && t.en===v) return;
+    const e=tr(v); if(e===null){ if(t) tracked.delete(n); return; }
+    tracked.set(n,{ja:v,en:e}); n.nodeValue=e;
+  }
+  function doEl(el){
+    for(const a of ATTRS){ if(!el.hasAttribute||!el.hasAttribute(a)) continue;
+      const v=el.getAttribute(a), rec=attrOrig.get(el)||{}; if(rec[a]&&rec[a].en===v) continue;
+      const e=tr(v); if(e===null) continue; rec[a]={ja:v,en:e}; attrOrig.set(el,rec); el.setAttribute(a,e); }
+  }
+  function walk(root){
+    if(root.nodeType===3){ doText(root); return; }
+    if(root.nodeType!==1) return;
+    const tag=root.tagName; if(tag==="SCRIPT"||tag==="STYLE") return;
+    doEl(root);
+    const w=document.createTreeWalker(root,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT,{acceptNode:n=>(n.nodeType===1&&(n.tagName==="SCRIPT"||n.tagName==="STYLE"))?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+    let n; while((n=w.nextNode())){ if(n.nodeType===3) doText(n); else doEl(n); }
+  }
+  const obs=new MutationObserver(ms=>{
+    if(lang!=="en") return;
+    for(const m of ms){
+      if(m.type==="characterData") doText(m.target);
+      else m.addedNodes.forEach(walk);
+    }
+    obs.takeRecords();
+  });
+  function revert(){
+    tracked.forEach((t,n)=>{ if(n.nodeValue===t.en) n.nodeValue=t.ja; }); tracked.clear();
+    attrOrig.forEach((rec,el)=>{ for(const a in rec) if(el.getAttribute(a)===rec[a].en) el.setAttribute(a,rec[a].ja); }); attrOrig.clear();
+  }
+  const btn=document.getElementById("langBtnTitle");
+  function setLang(l,save){
+    if(l!==lang){ if(lang==="en") revert(); lang=l; }
+    document.documentElement.lang=lang;
+    const lb=document.getElementById("langBtnLabel"); if(lb) lb.textContent=(lang==="en")?"Language: English":"言語: 日本語";
+    if(lang==="en"){ obs.disconnect(); walk(document.body); obs.takeRecords();
+      obs.observe(document.body,{childList:true,characterData:true,subtree:true}); }
+    else obs.disconnect();
+    if(save){ try{ localStorage.setItem(KEY,lang); }catch(e){} }
+  }
+  if(btn) btn.addEventListener("click",()=>setLang(lang==="en"?"ja":"en",true));
+  setLang(lang,false);
+  window.setGameLang=l=>setLang(l==="en"?"en":"ja",true);
+})();
 </script>
 </body>
 </html>
