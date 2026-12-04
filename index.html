@@ -209,6 +209,19 @@
   #stageClearScreen .clearLives{display:inline-flex; align-items:center; gap:5px; vertical-align:middle;}
   #stageClearScreen .clearLives .heart{width:22px; height:19px;}
   #stageClearScreen .clearLives .livesCount{font-size:clamp(14px,4vw,18px); margin-left:3px;}
+  /* 敵の数（左）とハート（右）を同じ行に並べる。狭い画面では折り返して見切れないようにする */
+  #stageClearScreen .clearTopRow{display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:4px 14px; max-width:100%; box-sizing:border-box;}
+  #stageClearScreen .clearTopRow .enemyIcons{margin-top:0; max-width:100%; gap:2px 8px;}
+  #stageClearScreen .clearTopRow .enemyFighterIcon,#stageClearScreen .clearTopRow .enemySealIcon{width:auto; height:clamp(28px,7.5vw,38px);}
+  #stageClearScreen .clearLivesBox{display:inline-flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:2px 8px; max-width:100%;}
+  #stageClearScreen .clearLivesBox .extraLife{color:var(--amber); font-size:clamp(12px,3.4vw,16px); white-space:nowrap;}
+  /* 小さい画面・横画面でも中身が切れないように、はみ出したらスクロールできるようにする */
+  #stageClearScreen{overflow-y:auto; overflow-x:hidden; justify-content:safe center; -webkit-overflow-scrolling:touch; box-sizing:border-box;}
+  #stageClearScreen > *{max-width:100%; box-sizing:border-box; flex-shrink:0;}
+  #stageClearScreen .clearTitle,#stageClearScreen .nextInfo,#stageClearScreen .tapHint{overflow-wrap:anywhere;}
+  #stageClearScreen .nextInfo{width:100%;}
+  #stageClearScreen .clearNextPreview{max-width:100%;}
+  #stageClearScreen .killRow{justify-content:safe center;}
   #stageClearScreen .nextInfo{font-size:clamp(12px,3.5vw,16px); line-height:1.8; color:#8a6f97; max-width:390px;}
   #stageClearScreen .clearNextPreview{display:block; width:clamp(200px,68vw,350px); height:auto; margin:0 auto 6px; border:2px solid #e5d4ee; border-radius:10px; box-shadow:0 2px 8px rgba(122,92,138,.25);}
   html.fuwa #stageClearScreen .clearNextPreview{ border-color:#b9dcef; }
@@ -6069,7 +6082,7 @@ function mpOnWsMessage(c, data){
 }
 
 function mpOnWsClose(c){
-  if(mp.active){ mpEnd("通信が切断されました。"); return; }
+  if(mp.active){ if(state==="mp_over") return; mpEnd("通信が切断されました。"); return; }   // ゲームオーバー画面では相手が抜けても自分の画面はそのまま
   if(!mp.searching) return;
   if(c.kind === "room" && !mp.joined) mpRetry();   // 部屋に入れなかった → もう一度
   else mpFailSearch("サーバーとの接続が切れました。");
@@ -6112,7 +6125,8 @@ function mpFailSearch(msg){
 }
 function mpOnActorLeave(){
   if(!mp.active) return;
-  mpEnd(state==="mp_over" ? "" : "相手が退出したため、マルチプレイを終了しました。");
+  if(state==="mp_over") return;   // ゲームオーバー画面では、相手が戻っても自分は戻らない（それぞれのタイミングで戻る）
+  mpEnd("相手が退出したため、マルチプレイを終了しました。");
 }
 
 // ================================================================
@@ -6179,7 +6193,7 @@ function mpOnEvent(code, data){
       if(mp.active && mp.role==="guest") mpGuestOver(o);
       break;
     case EV.BYE:
-      if(mp.active) mpEnd(state==="mp_over" ? "" : "相手がマルチプレイを終了しました。");
+      if(mp.active && state!=="mp_over") mpEnd("相手がマルチプレイを終了しました。");   // ゲームオーバー画面では無視
       break;
   }
 }
@@ -6356,7 +6370,7 @@ function mpHostSnapshot(){
   mpSend(EV.SNAP, o);
 }
 function mpHostTick(dt){
-  if(performance.now() - mp.lastRecv > MP_TIMEOUT_MS){ mpEnd("通信が途切れたため、マルチプレイを終了しました。"); return; }
+  if(state!=="mp_over" && performance.now() - mp.lastRecv > MP_TIMEOUT_MS){ mpEnd("通信が途切れたため、マルチプレイを終了しました。"); return; }
   mp.snapTimer -= dt;
   if(mp.snapTimer <= 0){ mp.snapTimer = MP_SNAP_INTERVAL; mpHostSnapshot(); }
 }
@@ -6369,8 +6383,8 @@ function mpRenderClear(anyDead){
   const icons = Object.entries(counts).map(([type,count])=>
     enemyFighterIcon(type).replace('COUNT_PLACEHOLDER', String(count))).join("");
   clearStageTitle.textContent = `次はステージ ${nextNum}`;
-  clearStats.innerHTML = "";
-  nextStageInfo.innerHTML = `<div class="enemyIcons">${icons || "なし"}</div>` + mpPlayerKillsHtml();
+  clearStats.innerHTML = `<div class="clearTopRow"><div class="enemyIcons">${icons || "なし"}</div></div>`;
+  nextStageInfo.innerHTML = mpPlayerKillsHtml();
   clearTapHint.textContent = "まもなく次のステージへ…";
   // マルチでもソロと同じ次ステージのプレビュー画像を表示する。
   if(next && next.map){
@@ -6418,6 +6432,8 @@ function mpShowOverScreen(progress){
   try{ document.getElementById("mpOverKills").innerHTML = mpPlayerKillsHtml(); }catch(e){}   // 1P・2P別の撃破数
   mpOverScreen.classList.remove("hidden");
   hud.classList.add("hidden");
+  resetAllControlInputs();
+  setMenuLayout(true); try{ resize(); }catch(e){}   // ゲームオーバー中は下の操作UIを隠す
   stopBgm();
 }
 function mpShowOver(){ // ホスト
@@ -6623,7 +6639,7 @@ function updateGuestPlayer(dt){
 }
 
 function guestFrame(dt){
-  if(performance.now() - mp.lastRecv > MP_TIMEOUT_MS){ mpEnd("通信が途切れたため、マルチプレイを終了しました。"); return; }
+  if(state!=="mp_over" && performance.now() - mp.lastRecv > MP_TIMEOUT_MS){ mpEnd("通信が途切れたため、マルチプレイを終了しました。"); return; }
   if(state==="playing"){ updatePlayer(dt); updateSchemeB(dt); }
   // ★自分のアザラシは、ホストの返事を待たずに手元で先に動かす（ずれたときだけ少しずつ合わせる）
   const predictOwn = !!(state==="playing" && player && player.alive && player.netInit);
@@ -6771,7 +6787,7 @@ function loop(ts){
   // ヒットストップ中は予測移動・弾の補間・エフェクト更新も止め、ホストの再開通知後に追従する。
   if(mp.active && mp.role==="guest"){
     if(!hitStopActive) guestFrame(dt);
-    else if(performance.now() - mp.lastRecv > MP_TIMEOUT_MS) mpEnd("通信が途切れたため、マルチプレイを終了しました。");
+    else if(state!=="mp_over" && performance.now() - mp.lastRecv > MP_TIMEOUT_MS) mpEnd("通信が途切れたため、マルチプレイを終了しました。");
     render(); return;
   }
 
@@ -7411,8 +7427,9 @@ function showStageClear(){
   ).join("");
 
   clearStageTitle.textContent = customPlayActive ? "オリジナルステージ CLEAR!" : (backToLib ? `ステージ ${stageNum} CLEAR!` : `次はステージ ${nextNum}`);
-  clearStats.innerHTML = clearLivesHtml(lives) + (gotExtraLife ? `　　<span style="color:var(--amber);">ライフ+1！</span>` : "");
-  nextStageInfo.innerHTML = (customPlayActive || backToLib) ? "ステージクリア！タップしてステージ一覧に戻ります。" : `<div class="enemyIcons">${enemyIcons || "なし"}</div>` + clearKillsHtml();
+  const noNextInfo = (customPlayActive || backToLib);
+  clearStats.innerHTML = `<div class="clearTopRow">${noNextInfo ? "" : `<div class="enemyIcons">${enemyIcons || "なし"}</div>`}<div class="clearLivesBox">${clearLivesHtml(lives)}${gotExtraLife ? `<span class="extraLife">ライフ+1！</span>` : ""}</div></div>`;
+  nextStageInfo.innerHTML = noNextInfo ? "ステージクリア！タップしてステージ一覧に戻ります。" : clearKillsHtml();
   clearTapHint.textContent = backToLib ? "画面をタップするとステージ一覧へ" : "画面をタップすると次のステージへ";
   // ★次のステージのプレビュー画像（ステージ一覧と同じ絵。敵の色つき）
   if(!(customPlayActive || backToLib) && next && next.map){
@@ -8634,6 +8651,8 @@ function showGameOver(){
   gameOverScreen.classList.remove("hidden");
   stageClearScreen.classList.add("hidden");
   hud.classList.add("hidden");
+  resetAllControlInputs();
+  setMenuLayout(true); try{ resize(); }catch(e){}   // ゲームオーバー中は下の操作UIを隠す
 }
 
 
