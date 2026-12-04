@@ -239,6 +239,50 @@
   #stageClearScreen .mpKillItems .killTotalCell{min-width:clamp(28px,7.5vw,40px);}
   #stageClearScreen .mpKillItems .killTotalLabel{width:clamp(28px,7.5vw,40px);height:clamp(28px,7.5vw,40px);font-size:clamp(8px,2vw,10px);}
   #stageClearScreen .mpKillEmpty{font-size:11px;color:#8a6f97;padding:7px 1px;}
+  #gameOverScreen .killRow{display:flex; flex-wrap:nowrap; justify-content:center; align-items:flex-start; gap:clamp(5px,1.8vw,12px); width:100%; max-width:100%; overflow-x:auto; margin-top:8px; padding:2px 3px 4px; scrollbar-width:none;}
+  #gameOverScreen .killRow::-webkit-scrollbar{display:none;}
+  #gameOverScreen .killCell{display:flex; flex:0 0 auto; flex-direction:column; align-items:center; justify-content:flex-start; min-width:34px;}
+  #gameOverScreen .killGrave{width:clamp(34px,9vw,44px); height:clamp(34px,9vw,44px); object-fit:contain; image-rendering:auto;}
+  #gameOverScreen .killLabel{font-size:clamp(9px,2.5vw,11px); color:#8a6f97; font-weight:700; line-height:1.2; white-space:nowrap;}
+  #gameOverScreen .killCount{font-size:clamp(9px,2.35vw,11px); color:#4a9fd2; font-weight:700; line-height:1.2; margin-top:1px; white-space:nowrap; letter-spacing:-.25px;}
+  #gameOverScreen .killTotalCell{min-width:34px;}
+  #gameOverScreen .killTotalLabel{display:flex;align-items:center;justify-content:center;width:clamp(34px,9vw,44px);height:clamp(34px,9vw,44px);box-sizing:border-box;font-size:clamp(10px,2.6vw,12px);color:#579bc9;font-weight:700;line-height:1.2;white-space:nowrap;}
+  #gameOverScreen .killTotalCount{color:#4a9fd2;}
+  #gameOverScreen .killHeading{font-size:11px; color:#7aa3be; font-weight:700; letter-spacing:1px; margin-top:4px;}
+  #gameOverScreen .killEmpty{font-size:12px; color:#8a6f97; margin-top:5px;}
+  #gameOverScreen .mpKillBoards{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;width:100%;max-width:390px;margin:8px auto 0;box-sizing:border-box;}
+  #gameOverScreen .mpKillPanel{min-width:0;padding:5px 3px 6px;border:1px solid #c9dff0;border-radius:10px;background:rgba(255,255,255,.48);box-sizing:border-box;}
+  #gameOverScreen .mpKillTitle{font-size:clamp(12px,3.2vw,15px);font-weight:700;color:#579bc9;line-height:1.4;margin-bottom:3px;}
+  #gameOverScreen .mpKillItems{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:5px 3px;width:100%;}
+  #gameOverScreen .mpKillItems .killCell{min-width:clamp(28px,7.5vw,40px);}
+  #gameOverScreen .mpKillItems .killGrave{width:clamp(28px,7.5vw,40px);height:clamp(28px,7.5vw,40px);}
+  #gameOverScreen .mpKillItems .killCount{font-size:clamp(8px,2vw,10px); white-space:nowrap; letter-spacing:-.3px;}
+  #gameOverScreen .mpKillItems .killTotalCell{min-width:clamp(28px,7.5vw,40px);}
+  #gameOverScreen .mpKillItems .killTotalLabel{width:clamp(28px,7.5vw,40px);height:clamp(28px,7.5vw,40px);font-size:clamp(8px,2vw,10px);}
+  #gameOverScreen .mpKillEmpty{font-size:11px;color:#8a6f97;padding:7px 1px;}
+  #mpOverScreen .killRow{display:flex; flex-wrap:nowrap; justify-content:center; align-items:flex-start; gap:clamp(5px,1.8vw,12px); width:100%; max-width:100%; overflow-x:auto; margin-top:8px; padding:2px 3px 4px; scrollbar-width:none;}
+  #mpOverScreen .killRow::-webkit-scrollbar{display:none;}
+  #mpOverScreen .killCell{display:flex; flex:0 0 auto; flex-direction:column; align-items:center; justify-content:flex-start; min-width:34px;}
+  #mpOverScreen .killGrave{width:clamp(34px,9vw,44px); height:clamp(34px,9vw,44px); object-fit:contain; image-rendering:auto;}
+  #mpOverScreen .killLabel{font-size:clamp(9px,2.5vw,11px); color:#8a6f97; font-weight:700; line-height:1.2; white-space:nowrap;}
+  #mpOverScreen .killCount{font-size:clamp(9px,2.35vw,11px); color:#4a9fd2; font-weight:700; line-height:1.2; margin-top:1px; white-space:nowrap; letter-spacing:-.25px;}
+  #mpOverScreen .killTotalCell{min-width:34px;}
+  #mpOverScreen .killTotalLabel{display:flex;align-items:center;justify-content:center;width:clamp(34px,9vw,44px);height:clamp(34px,9vw,44px);box-sizing:border-box;font-size:clamp(10px,2.6vw,12px);color:#579bc9;font-weight:700;line-height:1.2;white-space:nowrap;}
+  #mpOverScreen .killTotalCount{color:#4a9fd2;}
+  #mpOverScreen .killHeading{font-size:11px; color:#7aa3be; font-weight:700; letter-spacing:1px; margin-top:4px;}
+  #mpOverScreen .killEmpty{font-size:12px; color:#8a6f97; margin-top:5px;}
+  #mpOverScreen .mpKillBoards{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;width:100%;max-width:390px;margin:8px auto 0;box-sizing:border-box;}
+  #mpOverScreen .mpKillPanel{min-width:0;padding:5px 3px 6px;border:1px solid #c9dff0;border-radius:10px;background:rgba(255,255,255,.48);box-sizing:border-box;}
+  #mpOverScreen .mpKillTitle{font-size:clamp(12px,3.2vw,15px);font-weight:700;color:#579bc9;line-height:1.4;margin-bottom:3px;}
+  #mpOverScreen .mpKillItems{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:5px 3px;width:100%;}
+  #mpOverScreen .mpKillItems .killCell{min-width:clamp(28px,7.5vw,40px);}
+  #mpOverScreen .mpKillItems .killGrave{width:clamp(28px,7.5vw,40px);height:clamp(28px,7.5vw,40px);}
+  #mpOverScreen .mpKillItems .killCount{font-size:clamp(8px,2vw,10px); white-space:nowrap; letter-spacing:-.3px;}
+  #mpOverScreen .mpKillItems .killTotalCell{min-width:clamp(28px,7.5vw,40px);}
+  #mpOverScreen .mpKillItems .killTotalLabel{width:clamp(28px,7.5vw,40px);height:clamp(28px,7.5vw,40px);font-size:clamp(8px,2vw,10px);}
+  #mpOverScreen .mpKillEmpty{font-size:11px;color:#8a6f97;padding:7px 1px;}
+  #gameOverScreen .overKills,#mpOverScreen .overKills{width:100%;max-width:390px;margin-top:6px;}
+  #gameOverScreen,#mpOverScreen{overflow-y:auto;}
   #stageClearScreen .tapHint{margin-top:6px; width:100%; max-width:100%; box-sizing:border-box; padding:0 8px; font-size:12px; line-height:1.5; color:#a98bb0; letter-spacing:.5px; white-space:normal; overflow-wrap:anywhere; text-wrap:balance; animation:pulse 1.2s infinite;}
   @keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
 
@@ -744,6 +788,7 @@
     <div id="gameOverScreen" class="overlay hidden">
       <h1 class="title" style="color:var(--blood); text-shadow:3px 3px 0 #ffc9dc;">GAME OVER</h1>
       <p class="subtitle">モード: <b id="finalMode"></b><br>クリアステージ: <b id="finalStage"></b><br>最大クリアステージ: <b id="finalMaxStage"></b></p>
+      <div class="overKills" id="gameOverKills"></div>
       <button class="btn snow" id="retryBtn">同じモードでもう一度</button>
       <button class="btn alt snow" id="gameOverTitleBtn">タイトル画面に戻る</button>
     </div>
@@ -752,6 +797,7 @@
     <div id="mpOverScreen" class="overlay hidden">
       <h1 class="title" style="color:var(--blood); text-shadow:3px 3px 0 #ffc9dc;">GAME OVER</h1>
       <p class="subtitle">マルチプレイ<br>クリアステージ: <b id="mpFinalStage"></b></p>
+      <div class="overKills" id="mpOverKills"></div>
       <button class="btn alt snow" id="mpOverTitleBtn">タイトル画面に戻る</button>
     </div>
 
@@ -2793,25 +2839,25 @@ function animalSprite(kind,col,lw){
   if(kind==="rabbit"){
     // 耳（頭の後ろ）
     for(const s of [1,-1]){
-      c.save(); c.translate(s*78,-255); c.rotate(s*0.2);
-      ell(0,0,50,122,0,col);
+      c.save(); c.translate(s*100,-250); c.rotate(s*0.2);
+      ell(0,0,54,122,0,col);
       c.beginPath(); c.ellipse(0,12,22,80,0,0,Math.PI*2); c.fillStyle="#f6cfd8"; c.fill();
       c.restore();
     }
-    ell(0,80,185,215,0,col);          // 体
-    ell(0,-105,125,115,0,col);        // 頭
+    ell(0,80,262,225,0,col);          // 体（横幅を広げて丸く）
+    ell(0,-105,170,120,0,col);        // 頭
     ell(0,288,52,52,0,WHITE);         // しっぽ
   }else{
     const WING=penguinMix(col,[0,0,0],0.1);
     ell(0,305,58,50,0,WING);          // 尾羽
     // 耳（羽角）
     for(const s of [1,-1]){
-      c.beginPath(); c.moveTo(s*55,-225); c.lineTo(s*122,-345); c.lineTo(s*138,-205); c.closePath();
+      c.beginPath(); c.moveTo(s*75,-225); c.lineTo(s*150,-345); c.lineTo(s*172,-205); c.closePath();
       c.fillStyle=col; c.fill(); c.stroke();
     }
-    ell(0,60,190,250,0,col);          // 体
-    for(const s of [1,-1]) ell(s*104,95,84,195,s*0.1,WING); // 翼
-    ell(0,-140,152,118,0,col);        // 頭
+    ell(0,60,265,262,0,col);          // 体（横幅を広げて丸く）
+    for(const s of [1,-1]) ell(s*150,95,100,200,s*0.1,WING); // 翼
+    ell(0,-140,205,125,0,col);        // 頭
   }
   return (ANIMAL_CACHE[key]=cv);
 }
@@ -6369,13 +6415,14 @@ function mpShowOverScreen(progress){
   state = "mp_over";
   stageClearScreen.classList.add("hidden");
   document.getElementById("mpFinalStage").textContent = formatClearedStage(progress - 1);
+  try{ document.getElementById("mpOverKills").innerHTML = mpPlayerKillsHtml(); }catch(e){}   // 1P・2P別の撃破数
   mpOverScreen.classList.remove("hidden");
   hud.classList.add("hidden");
   stopBgm();
 }
 function mpShowOver(){ // ホスト
   mpShowOverScreen(totalStageProgress);
-  mpSend(EV.OVER, {t:totalStageProgress});
+  mpSend(EV.OVER, {t:totalStageProgress, k:killCount.slice(), ek:{...enemyKillCounts}, pk:playerKillCounts.map(counts=>({...counts}))});
 }
 
 // ================================================================
@@ -6406,6 +6453,9 @@ function mpGuestClear(o){
   if(lapNum===1 && stageNum % STAGES_PER_EXTRA_LIFE === 0) playMilestoneClear(); else playStageClear();
 }
 function mpGuestOver(o){
+  if(o && Array.isArray(o.k)) killCount = [cappedClearKillCount(o.k[0]), cappedClearKillCount(o.k[1])];   // 撃破数はホストが数えたものを使う
+  if(o && o.ek) enemyKillCounts = normalizeEnemyKillCounts(o.ek);
+  if(o && Array.isArray(o.pk)) playerKillCounts = [normalizePlayerKillCounts(o.pk[0]), normalizePlayerKillCounts(o.pk[1])];
   mpShowOverScreen(o.t);
 }
 
@@ -8579,6 +8629,7 @@ function showGameOver(){
   document.getElementById("finalStage").textContent = formatClearedStage(totalStageProgress - 1);
   document.getElementById("finalMaxStage").textContent = formatClearedStage(maxStageProgress - 1);
   document.getElementById("finalMode").textContent = getModeLabel();
+  try{ document.getElementById("gameOverKills").innerHTML = clearKillsHtml(); }catch(e){}   // ステージクリア画面と同じ撃破数（お墓＋合計）
   document.getElementById("retryBtn").textContent = (customPlayActive || libraryPlayActive) ? "復活してもう一度" : "同じモードでもう一度";
   gameOverScreen.classList.remove("hidden");
   stageClearScreen.classList.add("hidden");
