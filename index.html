@@ -1366,7 +1366,7 @@ function drawIceTile(g,x,y,w,h=w){   // 氷：うすいパステルの氷ブロ�
 // スプライト（ドット絵タイルを埋め込み）：ひび割れ氷＝ひび割れた氷、雪＝雪の結晶
 const SEAL_CRACKED_ICE_IMG = new Image();
 const SEAL_SNOW_IMG = new Image();
-[SEAL_CRACKED_ICE_IMG, SEAL_SNOW_IMG].forEach(im=>{ im.onload=()=>{ try{ invalidateMapCache(); if(typeof editorScreen!=="undefined" && !editorScreen.classList.contains("hidden")) drawEditorMap(); }catch(e){} }; });
+[SEAL_CRACKED_ICE_IMG, SEAL_SNOW_IMG].forEach(im=>{ im.onload=()=>{ try{ invalidateMapCache(); if(im===SEAL_CRACKED_ICE_IMG && typeof buildIceShatterAtlas==="function") buildIceShatterAtlas(); if(typeof editorScreen!=="undefined" && !editorScreen.classList.contains("hidden")) drawEditorMap(); }catch(e){} }; });
 SEAL_CRACKED_ICE_IMG.src = "data:image/png;base64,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";
 SEAL_SNOW_IMG.src = "data:image/png;base64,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";
 function drawSealSprite(g,img,x,y,w,h=w){
@@ -4108,6 +4108,15 @@ function drawFlakeBurst(e){
 // 氷のマスがガラスのように鋭い破片に割れ、落ちずに外側へ広がって、止まって透けて消える。
 const ICE_SHATTER_DUR = 1.1;   // エフェクトの長さ(秒)
 const ICE_SHATTER_SETS = 3;    // 破片の割れ方のパターン数（ランダムに選ぶ）
+// ★破壊アニメーションは事前に24コマ×3パターンを画像化し、ゲーム中は1枚の画像として描画する。
+// 1コマは4マス分の透明余白を含み、飛び散った破片が端で切れないサイズにする。
+const ICE_SHATTER_FRAMES = 24;
+const ICE_SHATTER_FRAME_SIZE = TILE * 4; // ゲーム内座標で160×160
+const ICE_SHATTER_RASTER_SCALE = 1.5;   // 画質とメモリ使用量のバランス（1コマ240×240ピクセル）
+const ICE_SHATTER_FRAME_PIXELS = Math.round(ICE_SHATTER_FRAME_SIZE * ICE_SHATTER_RASTER_SCALE);
+const iceShatterAtlasCanvas = document.createElement("canvas");
+let iceShatterAtlasReady = false;
+let iceShatterAtlasBuilding = false;
 const iceShatterShards = (function(){
   // 乱数（毎回同じ割れ方になるよう、種つき）
   const mk=s=>()=>{ s|=0; s=s+0x6D2B79F5|0; let t=Math.imul(s^s>>>15,1|s); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
@@ -4186,33 +4195,94 @@ function spawnIceShatter(x,y){
   playCrackedIceBreakSound();
   explosions.push({x,y,t:0,dur:ICE_SHATTER_DUR,iceShatter:true,set:Math.floor(Math.random()*ICE_SHATTER_SETS)});
 }
-function drawIceShatter(e){
+// 元のベクター描画。ゲーム開始前の画像生成にだけ使い、通常プレイ中は呼び出さない。
+function drawIceShatterVector(g,e){
   const q=clamp(e.t/e.dur,0,1), ease=1-Math.pow(1-q,3), al=q<0.5?1:1-(q-0.5)/0.5;
   const img=SEAL_CRACKED_ICE_IMG, ok=img.complete && img.naturalWidth;
-  ctx.save();
-  ctx.translate(e.x,e.y); ctx.scale(TILE/80,TILE/80);   // 氷1マス(80単位) = TILE
+  g.save();
+  g.translate(e.x,e.y); g.scale(TILE/80,TILE/80);   // 氷1マス(80単位) = TILE
   // 割れた瞬間の白い閃光
-  if(q<0.33){ const k=1-q*3; ctx.globalAlpha=k*0.8; ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(0,0,Math.max(0.1,30*k),0,Math.PI*2); ctx.fill(); }
+  if(q<0.33){ const k=1-q*3; g.globalAlpha=k*0.8; g.fillStyle="#fff"; g.beginPath(); g.arc(0,0,Math.max(0.1,30*k),0,Math.PI*2); g.fill(); }
   for(const sh of iceShatterShards[e.set]){
     const p=sh.poly;
-    ctx.save();
-    ctx.globalAlpha=clamp(al,0,1);
-    ctx.translate(sh.cx+sh.ux*sh.sp*ease, sh.cy+sh.uy*sh.sp*ease);
-    ctx.rotate(sh.rot*ease);
-    ctx.translate(-sh.cx,-sh.cy);
-    ctx.beginPath(); ctx.moveTo(p[0][0],p[0][1]); for(let i=1;i<p.length;i++) ctx.lineTo(p[i][0],p[i][1]); ctx.closePath();
-    ctx.save(); ctx.clip();
-    if(ok) ctx.drawImage(img,-40,-40,80,80); else { ctx.fillStyle="#cfe8fb"; ctx.fillRect(-40,-40,80,80); }
-    // ガラスのきらっとした反射
-    const gl=0.2+0.5*Math.abs(Math.sin(q*6+sh.ph)), gr=ctx.createLinearGradient(sh.cx-14,sh.cy-14,sh.cx+14,sh.cy+14);
+    g.save();
+    g.globalAlpha=clamp(al,0,1);
+    g.translate(sh.cx+sh.ux*sh.sp*ease, sh.cy+sh.uy*sh.sp*ease);
+    g.rotate(sh.rot*ease);
+    g.translate(-sh.cx,-sh.cy);
+    g.beginPath(); g.moveTo(p[0][0],p[0][1]); for(let i=1;i<p.length;i++) g.lineTo(p[i][0],p[i][1]); g.closePath();
+    g.save(); g.clip();
+    if(ok) g.drawImage(img,-40,-40,80,80); else { g.fillStyle="#cfe8fb"; g.fillRect(-40,-40,80,80); }
+    // ガラスのきらっとした反射（このグラデーションも事前生成時に一度だけ計算する）
+    const gl=0.2+0.5*Math.abs(Math.sin(q*6+sh.ph)), gr=g.createLinearGradient(sh.cx-14,sh.cy-14,sh.cx+14,sh.cy+14);
     gr.addColorStop(0,"rgba(255,255,255,0)"); gr.addColorStop(0.5,"rgba(255,255,255,"+gl+")"); gr.addColorStop(1,"rgba(255,255,255,0)");
-    ctx.fillStyle=gr; ctx.fillRect(-60,-60,120,120);
-    ctx.restore();
-    ctx.strokeStyle="rgba(255,255,255,.95)"; ctx.lineWidth=2.2; ctx.lineJoin="round"; ctx.stroke();
-    ctx.restore();
+    g.fillStyle=gr; g.fillRect(-60,-60,120,120);
+    g.restore();
+    g.strokeStyle="rgba(255,255,255,.95)"; g.lineWidth=2.2; g.lineJoin="round"; g.stroke();
+    g.restore();
   }
-  ctx.restore();
+  g.restore();
 }
+
+// 3種類の割れ方それぞれについて、24コマをオフスクリーンCanvasへ事前描画する。
+// 1枚のスプライトシートにまとめることで、生成後のメモリ管理も簡単にする。
+function buildIceShatterAtlas(){
+  if(iceShatterAtlasReady || iceShatterAtlasBuilding) return iceShatterAtlasReady;
+  if(!SEAL_CRACKED_ICE_IMG.complete || !SEAL_CRACKED_ICE_IMG.naturalWidth) return false;
+  iceShatterAtlasBuilding = true;
+  try{
+    iceShatterAtlasCanvas.width = ICE_SHATTER_FRAME_PIXELS * ICE_SHATTER_FRAMES;
+    iceShatterAtlasCanvas.height = ICE_SHATTER_FRAME_PIXELS * ICE_SHATTER_SETS;
+    const g = iceShatterAtlasCanvas.getContext("2d");
+    if(!g) throw new Error("2D canvas context unavailable");
+    for(let set=0;set<ICE_SHATTER_SETS;set++){
+      for(let frame=0;frame<ICE_SHATTER_FRAMES;frame++){
+        const px=frame*ICE_SHATTER_FRAME_PIXELS, py=set*ICE_SHATTER_FRAME_PIXELS;
+        g.setTransform(1,0,0,1,0,0);
+        g.clearRect(px,py,ICE_SHATTER_FRAME_PIXELS,ICE_SHATTER_FRAME_PIXELS);
+        // 1.5倍解像度で、ゲーム内座標のコマ中央を画像中央に合わせる。
+        g.setTransform(
+          ICE_SHATTER_RASTER_SCALE,0,0,ICE_SHATTER_RASTER_SCALE,
+          px+ICE_SHATTER_FRAME_PIXELS/2,py+ICE_SHATTER_FRAME_PIXELS/2
+        );
+        drawIceShatterVector(g,{
+          x:0,y:0,t:(frame/ICE_SHATTER_FRAMES)*ICE_SHATTER_DUR,
+          dur:ICE_SHATTER_DUR,iceShatter:true,set
+        });
+      }
+    }
+    g.setTransform(1,0,0,1,0,0);
+    iceShatterAtlasReady = true;
+    return true;
+  }catch(err){
+    // Canvas生成に失敗した環境では、元の描画方式へ安全に戻す。
+    console.warn("ice shatter atlas generation failed; using vector fallback",err);
+    iceShatterAtlasReady = false;
+    return false;
+  }finally{
+    iceShatterAtlasBuilding = false;
+  }
+}
+
+function drawIceShatter(e){
+  // 画像がまだ読み込まれていなければ、準備できるタイミングで生成を試す。
+  if(!iceShatterAtlasReady) buildIceShatterAtlas();
+  if(!iceShatterAtlasReady){ drawIceShatterVector(ctx,e); return; }
+  const q=clamp(e.t/e.dur,0,1);
+  const frame=Math.min(ICE_SHATTER_FRAMES-1,Math.floor(q*ICE_SHATTER_FRAMES));
+  const sx=frame*ICE_SHATTER_FRAME_PIXELS;
+  const sy=e.set*ICE_SHATTER_FRAME_PIXELS;
+  const size=ICE_SHATTER_FRAME_SIZE;
+  // ゲーム中の高負荷な破片分割・切り抜き・グラデーション生成は行わず、完成済み画像を1回貼るだけ。
+  ctx.drawImage(
+    iceShatterAtlasCanvas,
+    sx,sy,ICE_SHATTER_FRAME_PIXELS,ICE_SHATTER_FRAME_PIXELS,
+    e.x-size/2,e.y-size/2,size,size
+  );
+}
+
+// 読み込みが非常に速くonloadより先にこの位置へ到達した場合にも対応する。
+if(SEAL_CRACKED_ICE_IMG.complete && SEAL_CRACKED_ICE_IMG.naturalWidth) buildIceShatterAtlas();
 
 // ---- 撃破エフェクト「結晶まじり」 ----
 function spawnIceBurst(x,y,scaleF){
@@ -8698,6 +8768,8 @@ document.getElementById("backToLibraryBtn").onclick = ()=>{
 };
 
 function startGame(continueGame=false, selectedMode=null, startAtStage=1, noRecord=false){
+  // ひび割れ氷の破壊アニメーション画像を、プレイ開始前に準備しておく。
+  if(!iceShatterAtlasReady) buildIceShatterAtlas();
   libraryPlayActive = false;
   try{ if(screenOrient!=="auto") applyOrientation(false); }catch(e){}
   setMenuLayout(false);
