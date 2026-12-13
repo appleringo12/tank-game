@@ -4145,12 +4145,7 @@ const iceShatterShards = (function(){
 function playCrackedIceBreakSound(){
   initAudio();
   if(!audioCtx || seLevel<=0) return;
-  const ctxA=audioCtx, now=ctxA.currentTime;
-  // 連続・同時に複数の氷が割れても音が重ならないよう、再生中は追加再生しない。
-  if(now < (playCrackedIceBreakSound.until || 0)) return;
-  playCrackedIceBreakSound.until = now + 0.8;
-  // 以前の音量から半分にする。
-  const vol=getSfxVolumeMultiplier()*0.35; // 以前の音量の50%から、さらに30%下げる
+  const ctxA=audioCtx, now=ctxA.currentTime, vol=getSfxVolumeMultiplier();
   const noiseBuffer=ctxA.createBuffer(1,Math.floor(ctxA.sampleRate*0.8),ctxA.sampleRate);
   const data=noiseBuffer.getChannelData(0);
   for(let i=0;i<data.length;i++) data[i]=Math.random()*2-1;
